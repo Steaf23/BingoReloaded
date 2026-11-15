@@ -9,6 +9,9 @@ import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
 import io.github.steaf23.bingoreloaded.gameloop.GameManager;
 import io.github.steaf23.bingoreloaded.gameloop.SingularGameManager;
+import io.github.steaf23.bingoreloaded.gui.hud.EmptyDisplay;
+import io.github.steaf23.bingoreloaded.gui.hud.ScoreboardDisplay;
+import io.github.steaf23.bingoreloaded.gui.hud.SharedDisplay;
 import io.github.steaf23.bingoreloaded.lib.api.ActionUser;
 import io.github.steaf23.bingoreloaded.lib.api.BingoReloadedRuntime;
 import io.github.steaf23.bingoreloaded.lib.api.ExtensionInfo;
@@ -58,6 +61,8 @@ public class BingoReloaded implements Namespaced {
 	private boolean useResourcePack = false;
 	private ExtensionInfo metaInfo;
 	private PlatformResources resources;
+	private SharedDisplay gameDisplay;
+	private SharedDisplay settingsDisplay;
 
 	BingoReloaded(BingoReloadedRuntime runtime) {
 		this.runtime = runtime;
@@ -127,6 +132,23 @@ public class BingoReloaded implements Namespaced {
 
 	public BingoConfigurationData config() {
 		return config;
+	}
+
+	public void serverContextCreated(PlatformServer server) {
+		if (gameDisplay != null) {
+			gameDisplay.clearPlayers();
+		}
+		if (settingsDisplay != null) {
+			settingsDisplay.clearPlayers();
+		}
+
+		if (config().getOptionValue(BingoOptions.DISABLE_SCOREBOARD_SIDEBAR)) {
+			gameDisplay = new EmptyDisplay();
+			settingsDisplay = new EmptyDisplay();
+		} else {
+			gameDisplay = new ScoreboardDisplay("game", server.createScoreboardSidebar());
+			settingsDisplay = new ScoreboardDisplay("lobby", server.createScoreboardSidebar());
+		}
 	}
 
 	public static void incrementPlayerStat(PlayerHandle player, BingoStatType stat) {
@@ -335,5 +357,13 @@ public class BingoReloaded implements Namespaced {
 
 	public static ExtensionInfo getMetaInfo() {
 		return INSTANCE.metaInfo;
+	}
+
+	public static SharedDisplay gameDisplay() {
+		return INSTANCE.gameDisplay;
+	}
+
+	public static SharedDisplay settingsDisplay() {
+		return INSTANCE.settingsDisplay;
 	}
 }

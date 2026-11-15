@@ -145,7 +145,7 @@ public class BingoSession implements ForwardingAudience
 
         teamManager.setup();
         gameInfoMenu.updateTeamScores();
-		getGameManager().getRuntime().gameDisplay().update(getGameManager().getServer(), gameInfoMenu);
+		BingoReloaded.gameDisplay().update(getGameManager().getServer(), gameInfoMenu);
 
         // First make sure the previous phase (PregameLobby) is ended.
         phase.end();
@@ -318,7 +318,7 @@ public class BingoSession implements ForwardingAudience
             phase.handlePlayerJoinedSessionWorld(player);
 
             if (isRunning()) {
-                getGameManager().getRuntime().gameDisplay().addPlayer(player);
+                BingoReloaded.gameDisplay().addPlayer(player);
             }
             teamDisplay.update();
         });
@@ -341,7 +341,7 @@ public class BingoSession implements ForwardingAudience
                 BingoMessage.LEAVE.sendToAudience(player);
             }
 
-			getGameManager().getRuntime().gameDisplay().removePlayer(player);
+            BingoReloaded.gameDisplay().removePlayer(player);
             teamDisplay.update();
 
             if (!config.getOptionValue(BingoOptions.END_GAME_WITHOUT_TEAMS)) {

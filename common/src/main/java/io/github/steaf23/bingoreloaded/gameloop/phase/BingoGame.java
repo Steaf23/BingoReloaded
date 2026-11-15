@@ -212,7 +212,7 @@ public class BingoGame implements GamePhase
                         .setParticles(false));
                 player.setLevel(0);
                 player.setExp(0.0f);
-				getSession().getGameManager().getRuntime().gameDisplay().addPlayer(player);
+                BingoReloaded.gameDisplay().addPlayer(player);
 				getSession().getGameManager().getRuntime().getClientManager().updateCard(player, p.getCard().orElse(null));
             } else if (!p.alwaysActive()) {
                 // If the player is not online, we can remove them from the game, as they probably did not intend on playing in this session
@@ -228,7 +228,7 @@ public class BingoGame implements GamePhase
 
         // Post-start Setup
         scoreboard.setup(settings);
-		session.getGameManager().getRuntime().gameDisplay().update(server, scoreboard);
+        BingoReloaded.gameDisplay().update(server, scoreboard);
 
         // Countdown before the game actually starts
         startingTimer = new CountdownTimer(Math.max(1, config.getOptionValue(BingoOptions.STARTING_COUNTDOWN_TIME)), 6, 3, this::onStartingTimerFinished);
@@ -284,7 +284,7 @@ public class BingoGame implements GamePhase
 
         if (!config.getOptionValue(BingoOptions.KEEP_SCOREBOARD_VISIBLE)) {
             scoreboard.setup(settings);
-			session.getGameManager().getRuntime().gameDisplay().update(server, scoreboard);
+            BingoReloaded.gameDisplay().update(server, scoreboard);
         }
 
         getTeamManager().getParticipants().forEach(p -> {
@@ -543,7 +543,7 @@ public class BingoGame implements GamePhase
         displayBonusTime = 4;
 
         scoreboard.updateTeamScores();
-		session.getGameManager().getRuntime().gameDisplay().update(server, scoreboard);
+        BingoReloaded.gameDisplay().update(server, scoreboard);
 
 		teamManager.getParticipants().forEach(a -> {
 			if (a.sessionPlayer().isEmpty()) {

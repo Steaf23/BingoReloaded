@@ -11,7 +11,6 @@ import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
 import io.github.steaf23.bingoreloaded.gameloop.phase.PregameLobby;
 import io.github.steaf23.bingoreloaded.lib.api.inventory.CapacityInventoryProvider;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
-import io.github.steaf23.bingoreloaded.lib.api.player.SharedDisplay;
 import io.github.steaf23.bingoreloaded.lib.data.core.DataAccessor;
 import io.github.steaf23.bingoreloaded.lib.inventory.BasicMenu;
 import io.github.steaf23.bingoreloaded.player.BingoPlayer;
@@ -59,8 +58,6 @@ public interface BingoReloadedRuntime {
 	void givePlayerCardItem(BingoPlayer player, int cardSlot);
 
 	TeamDisplay createTeamDisplay(BingoSession session);
-	SharedDisplay gameDisplay();
-	SharedDisplay settingsDisplay();
 
 	BingoClientManager getClientManager();
 

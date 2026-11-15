@@ -36,7 +36,7 @@ public class ItemTypeFabric implements ItemType {
 
 	@Override
 	public boolean isPreferredTool(StackHandle tool) {
-		//TODO: implement this
+		//TODO (fabric): implement this
 		return false;
 	}
 

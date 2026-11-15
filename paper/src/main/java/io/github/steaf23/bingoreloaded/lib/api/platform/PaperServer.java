@@ -5,6 +5,8 @@ import io.github.steaf23.bingoreloaded.lib.api.AdvancementHandle;
 import io.github.steaf23.bingoreloaded.lib.api.AdvancementHandlePaper;
 import io.github.steaf23.bingoreloaded.lib.api.DimensionType;
 import io.github.steaf23.bingoreloaded.lib.api.PlayerHandlePaper;
+import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebar;
+import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebarPaper;
 import io.github.steaf23.bingoreloaded.lib.api.WorldHandle;
 import io.github.steaf23.bingoreloaded.lib.api.WorldHandlePaper;
 import io.github.steaf23.bingoreloaded.lib.api.WorldOptions;
@@ -183,6 +185,11 @@ public class PaperServer implements PlatformServer {
 	@Override
 	public StackHandle createItemStackFromTemplate(ItemTemplate template, boolean hideAttributes) {
 		return new StackBuilderPaper().buildItem(template, hideAttributes);
+	}
+
+	@Override
+	public ScoreboardSidebar createScoreboardSidebar() {
+		return new ScoreboardSidebarPaper();
 	}
 
 	@Override

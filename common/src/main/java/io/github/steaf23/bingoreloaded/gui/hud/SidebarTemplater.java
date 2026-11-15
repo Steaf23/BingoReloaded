@@ -1,4 +1,4 @@
-package io.github.steaf23.bingoreloaded.lib.menu;
+package io.github.steaf23.bingoreloaded.gui.hud;
 
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.ScoreboardData;

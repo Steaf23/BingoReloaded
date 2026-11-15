@@ -2,6 +2,7 @@ package io.github.steaf23.bingoreloaded.lib.api.platform;
 
 import io.github.steaf23.bingoreloaded.lib.api.AdvancementHandle;
 import io.github.steaf23.bingoreloaded.lib.api.AdvancementHandleFabric;
+import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebarFabric;
 import io.github.steaf23.bingoreloaded.lib.api.WorldHandle;
 import io.github.steaf23.bingoreloaded.lib.api.WorldHandleFabric;
 import io.github.steaf23.bingoreloaded.lib.api.WorldOptions;
@@ -10,6 +11,7 @@ import io.github.steaf23.bingoreloaded.lib.api.item.StackHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandleFabric;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerInfo;
+import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebar;
 import io.github.steaf23.bingoreloaded.lib.item.ItemTemplate;
 import io.github.steaf23.bingoreloaded.util.FabricTypes;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+//TODO (fabric): impl stubs
 public class FabricServer implements PlatformServer {
 
 	private final MinecraftServer server;
@@ -143,6 +146,11 @@ public class FabricServer implements PlatformServer {
 	@Override
 	public StackHandle createItemStackFromTemplate(ItemTemplate template, boolean hideAttributes) {
 		return new StackBuilderFabric(this).buildItem(template, hideAttributes);
+	}
+
+	@Override
+	public ScoreboardSidebar createScoreboardSidebar() {
+		return new ScoreboardSidebarFabric(this);
 	}
 
 	@Override

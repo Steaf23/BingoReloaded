@@ -7,7 +7,7 @@ import java.util.Map;
 
 public class InfoMenu {
 
-	protected final Map<String, Component[]> registeredFields = new HashMap<>();
+	public final Map<String, Component[]> registeredFields = new HashMap<>();
 
 	public void addField(String key, Component... text) {
 		registeredFields.put(key, text);
