@@ -63,6 +63,7 @@ public class FabricRegistries implements PlatformRegistries {
 		return new StatusEffectTypeFabric(holder);
 	}
 
+	//TODO (fabric): impl
 	@Override
 	public BlockTag resolveTag(Key key) {
 		return null;

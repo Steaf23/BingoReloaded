@@ -54,9 +54,7 @@ import io.github.steaf23.bingoreloaded.lib.api.platform.PaperServer;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PaperStatics;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PaperTaskScheduler;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformResources;
-import io.github.steaf23.bingoreloaded.lib.api.player.EmptyDisplay;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
-import io.github.steaf23.bingoreloaded.lib.api.player.SharedDisplay;
 import io.github.steaf23.bingoreloaded.lib.data.core.ConfigDataAccessor;
 import io.github.steaf23.bingoreloaded.lib.data.core.DataAccessor;
 import io.github.steaf23.bingoreloaded.lib.data.core.YamlDataAccessor;
@@ -65,7 +63,6 @@ import io.github.steaf23.bingoreloaded.lib.inventory.BasicMenu;
 import io.github.steaf23.bingoreloaded.lib.inventory.InventoryEventListener;
 import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoard;
 import io.github.steaf23.bingoreloaded.lib.inventory.MenuPacketListener;
-import io.github.steaf23.bingoreloaded.lib.menu.ScoreboardDisplay;
 import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.placeholder.BingoReloadedPlaceholderExpansion;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
@@ -123,8 +120,6 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	private EventListenerPaper eventListener;
 	private InventoryEventListener inventoryListener;
 	private MenuPacketListener packetListener;
-	private SharedDisplay gameDisplay;
-	private SharedDisplay settingsDisplay;
 	private BingoClientManager clientManager;
 	private CapacityInventoryProvider pouchInventoryProvider;
 
@@ -169,6 +164,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 		Bukkit.getPluginManager().registerEvents(this, this);
 		this.server = new PaperServer(tasks);
 		bingo.enable(resources);
+		bingo.serverContextCreated(server);
 
 		this.menuBoard = new MenuBoard(new GameContext(server, bingo));
 		this.inventoryListener = new InventoryEventListener(menuBoard, server.menus());
@@ -219,21 +215,6 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 
 	@Override
 	public void onConfigReloaded(BingoConfigurationData config) {
-		if (gameDisplay != null) {
-			gameDisplay.clearPlayers();
-		}
-		if (settingsDisplay != null) {
-			settingsDisplay.clearPlayers();
-		}
-
-		if (bingo.config().getOptionValue(BingoOptions.DISABLE_SCOREBOARD_SIDEBAR)) {
-			gameDisplay = new EmptyDisplay();
-			settingsDisplay = new EmptyDisplay();
-		} else {
-			gameDisplay = new ScoreboardDisplay("game");
-			settingsDisplay = new ScoreboardDisplay("lobby");
-		}
-
 		pouchInventoryProvider = new PaperInventoryProvider(this, server);
 	}
 
@@ -455,16 +436,6 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	@Override
 	public TeamDisplay createTeamDisplay(BingoSession session) {
 		return new TeamDisplayPaper(session);
-	}
-
-	@Override
-	public SharedDisplay gameDisplay() {
-		return gameDisplay;
-	}
-
-	@Override
-	public SharedDisplay settingsDisplay() {
-		return settingsDisplay;
 	}
 
 	@Override

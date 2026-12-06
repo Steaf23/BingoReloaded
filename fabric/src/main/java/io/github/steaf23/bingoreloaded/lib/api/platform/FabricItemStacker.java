@@ -74,6 +74,7 @@ public class FabricItemStacker implements PlatformItemStacker {
 
 	@Override
 	public ItemTemplate createPlayerHeadTemplate(PlayerHandle player) {
+		//TODO (fabric): impl
 		return null;
 	}
 

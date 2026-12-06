@@ -15,6 +15,7 @@ import io.github.steaf23.bingoreloaded.data.record.LeaderboardData;
 import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
 import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
 import io.github.steaf23.bingoreloaded.gameloop.phase.PregameLobby;
+import io.github.steaf23.bingoreloaded.gui.hud.SharedDisplay;
 import io.github.steaf23.bingoreloaded.gui.inventory.AdminBingoMenu;
 import io.github.steaf23.bingoreloaded.gui.inventory.LeaderboardMenu;
 import io.github.steaf23.bingoreloaded.gui.inventory.TeamCardSelectMenu;
@@ -38,10 +39,8 @@ import io.github.steaf23.bingoreloaded.lib.api.platform.FabricServer;
 import io.github.steaf23.bingoreloaded.lib.api.platform.FabricStatics;
 import io.github.steaf23.bingoreloaded.lib.api.platform.FabricTaskScheduler;
 import io.github.steaf23.bingoreloaded.lib.api.platform.GameContext;
-import io.github.steaf23.bingoreloaded.lib.api.player.EmptyDisplay;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandleFabric;
-import io.github.steaf23.bingoreloaded.lib.api.player.SharedDisplay;
 import io.github.steaf23.bingoreloaded.lib.data.core.DataAccessor;
 import io.github.steaf23.bingoreloaded.lib.data.core.SnakeYamlDataAccessor;
 import io.github.steaf23.bingoreloaded.lib.event.EventListenerFabric;
@@ -83,6 +82,9 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	private FabricServer server;
 	private EventListenerFabric eventListener;
 
+	private SharedDisplay gameDisplay;
+	private SharedDisplay settingsDisplay;
+
 	@Override
 	public void onInitialize() {
 		PlatformResolver.set(new FabricStatics(MOD_ID));
@@ -101,6 +103,7 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 			this.server = new FabricServer(server, tasks);
 			FabricTypes.SERVER = server;
 			this.menuBoard = new MenuBoardFabric(new GameContext(this.server, bingo));
+			bingo.serverContextCreated(this.server);
 			bingo.reloadManager(this.server);
 			this.eventListener = new EventListenerFabric(this.server, bingo.getGameManager().eventListener());
 		});
@@ -150,7 +153,6 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 
 	@Override
 	public void onConfigReloaded(BingoConfigurationData config) {
-
 	}
 
 	@Override
@@ -172,6 +174,7 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 
 	@Override
 	public @Nullable WorldHandle createBingoOverworld(Key worldKey, Key generationOptions) {
+		//TODO (fabric): impl
 		return null;
 	}
 
@@ -200,6 +203,7 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 
 			@Override
 			public InventoryTemplate create() {
+				//TODO (fabric): impl
 				return null;
 			}
 		};
@@ -269,16 +273,6 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	@Override
 	public TeamDisplay createTeamDisplay(BingoSession session) {
 		return TeamDisplay.DISABLED;
-	}
-
-	@Override
-	public SharedDisplay gameDisplay() {
-		return new EmptyDisplay();
-	}
-
-	@Override
-	public SharedDisplay settingsDisplay() {
-		return new EmptyDisplay();
 	}
 
 	@Override

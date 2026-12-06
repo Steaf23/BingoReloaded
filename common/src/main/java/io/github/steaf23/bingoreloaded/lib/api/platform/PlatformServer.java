@@ -6,6 +6,7 @@ import io.github.steaf23.bingoreloaded.lib.api.WorldOptions;
 import io.github.steaf23.bingoreloaded.lib.api.item.StackHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerInfo;
+import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebar;
 import io.github.steaf23.bingoreloaded.lib.item.ItemTemplate;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.NotNull;
@@ -35,6 +36,7 @@ public interface PlatformServer {
 	boolean deleteWorld(@NotNull Key worldKey);
 
 	StackHandle createItemStackFromTemplate(ItemTemplate template, boolean hideAttributes);
+	ScoreboardSidebar createScoreboardSidebar();
 
 	Iterable<AdvancementHandle> allAdvancements();
 }

@@ -70,9 +70,11 @@ public record GameRecord(String settingsId, SettingsType settingsType, Map<Strin
 				long gameTime = storage.getLong("game_time", 0);
 
 				Map<String, GameRecord.TeamRecord> teams = new HashMap<>();
-				for (String teamId : storage.getStorage("teams").getKeys()) {
-					GameRecord.TeamRecord team = readTeam(storage.getStorage("teams." + teamId));
-					teams.put(teamId, team);
+				if (storage.contains("teams")) {
+					for (String teamId : storage.getStorage("teams").getKeys()) {
+						GameRecord.TeamRecord team = readTeam(storage.getStorage("teams." + teamId));
+						teams.put(teamId, team);
+					}
 				}
 
 				return new GameRecord(settings, settingsType, teams, winningTeam, date, gameTime);

@@ -51,11 +51,13 @@ public class WorldHandleFabric implements WorldHandle {
 
 	@Override
 	public GlobalPosition spawnPoint() {
+		//TODO (fabric): impl
 		return null;
 	}
 
 	@Override
 	public DimensionType dimensionType() {
+		//TODO (fabric): impl
 		return null;
 	}
 
