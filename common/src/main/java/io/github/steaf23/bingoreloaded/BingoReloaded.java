@@ -123,7 +123,7 @@ public class BingoReloaded implements Namespaced {
 
 	public void disable() {
 		if (gameManager != null) {
-			gameManager.onPluginDisable();
+			gameManager.cleanup();
 		}
 
 //		PlayerDisplay.disable();
@@ -308,7 +308,7 @@ public class BingoReloaded implements Namespaced {
 
 				gameManager.destroySession(name);
 			}
-			gameManager.onPluginDisable();
+			gameManager.cleanup();
 		}
 
 //		if (config.getOptionValue(BingoOptions.SETUP).usesServerWorld()) {

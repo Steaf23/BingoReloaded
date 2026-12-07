@@ -121,7 +121,7 @@ public class WorldData
         return success;
     }
 
-    private @Nullable WorldHandle createWorld(Key worldName, @NotNull DimensionType dimension) {
+    public @Nullable WorldHandle createWorld(Key worldName, @NotNull DimensionType dimension) {
         WorldOptions options = new WorldOptions(worldName, dimension);
         return server.createWorld(options);
     }

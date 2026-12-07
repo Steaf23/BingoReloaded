@@ -132,4 +132,6 @@ public interface PlayerHandle extends ForwardingAudience, ActionUser {
 	void throwPearl(boolean fromOffhand);
 
 	void breakBlock(GlobalPosition position);
+
+	void updateCommands();
 }

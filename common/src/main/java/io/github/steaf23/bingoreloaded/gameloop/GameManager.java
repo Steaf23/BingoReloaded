@@ -6,6 +6,7 @@ import io.github.steaf23.bingoreloaded.data.BingoLobbyData;
 import io.github.steaf23.bingoreloaded.data.PlayerSerializationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
+import io.github.steaf23.bingoreloaded.data.config.GameSetup;
 import io.github.steaf23.bingoreloaded.data.helper.SerializablePlayer;
 import io.github.steaf23.bingoreloaded.data.record.LeaderboardData;
 import io.github.steaf23.bingoreloaded.data.teleportgrid.TeleportGridData;
@@ -20,7 +21,9 @@ import io.github.steaf23.bingoreloaded.gameloop.spawn.strategy.SpawnStrategy;
 import io.github.steaf23.bingoreloaded.gameloop.spawn.strategy.StaticSpawnStrategy;
 import io.github.steaf23.bingoreloaded.gameloop.spawn.strategy.TeamSpawnStrategy;
 import io.github.steaf23.bingoreloaded.lib.api.BingoReloadedRuntime;
+import io.github.steaf23.bingoreloaded.lib.api.DimensionType;
 import io.github.steaf23.bingoreloaded.lib.api.GlobalPosition;
+import io.github.steaf23.bingoreloaded.lib.api.PlayerGamemode;
 import io.github.steaf23.bingoreloaded.lib.api.WorldHandle;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformServer;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
@@ -29,6 +32,7 @@ import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.lib.util.DebugLogger;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.player.BingoPlayer;
+import io.github.steaf23.bingoreloaded.protocol.message.MessageParser;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.intellij.lang.annotations.Subst;
@@ -59,13 +63,18 @@ public class GameManager {
 	private final WorldData worldData;
 	private final BingoLobbyData lobbyData;
 	private final LeaderboardData leaderboard;
+	private WorldHandle lobbyWorld;
 
 	private Set<UUID> teleportingPlayers;
+
+	private boolean sendErrorOnJoin = false;
+	private boolean setupOnJoin = false;
 
 	public GameManager(@NotNull PlatformServer server, @NotNull BingoReloadedRuntime runtime, BingoConfigurationData config) {
 		this.server = server;
 		this.runtime = runtime;
 		this.config = config;
+		this.setupOnJoin = !config.getOptionValue(BingoOptions.SETUP).setupWizardCompleted();
 
 		this.lobbyData = new BingoLobbyData();
 		this.leaderboard = new LeaderboardData();
@@ -90,25 +99,109 @@ public class GameManager {
 		if (config.getOptionValue(BingoOptions.CLEAR_DEFAULT_WORLDS)) {
 			this.worldData.clearWorlds();
 		}
+
+		if (!setupOnJoin) {
+			setup();
+		}
 	}
 
-	public void setup(List<String> worldNames) {
-		for (String world : worldNames) {
-			createSession(world);
+	public void setup() {
+		cleanup();
+		GameSetup setup = config.getOptionValue(BingoOptions.SETUP);
+
+		if (setup.lobbyMode() != GameSetup.LobbyMode.VIRTUAL) {
+			if (setup.hasExistingLobbyWorld()) {
+				lobbyWorld = setup.lobbyWorldKey().map(server::getWorld).orElse(null);
+				ConsoleMessenger.log("Using " + setup.lobbyWorldKey().orElse(null) + " as lobby world");
+			} else {
+				lobbyWorld = worldData.createWorld(GameSetup.getDefaultLobbyWorldKey(), DimensionType.OVERWORLD);
+				ConsoleMessenger.log("Created lobby world");
+			}
+		} else {
+			lobbyWorld = null;
+		}
+
+		if (setup.lobbyMode() == GameSetup.LobbyMode.GAME_WORLD) {
+			createSessionInExistingWorld(setup.lobbyWorldKey().orElseThrow());
+			return;
+		}
+
+		List<String> worldNames = config.getOptionValue(BingoOptions.DEFAULT_WORLDS);
+		for (int i = 0; i < setup.maxConcurrentGames(); i++) {
+			if (worldNames.size() <= i) {
+				break;
+			}
+			createSession(worldNames.get(i));
 		}
 
 		ConsoleMessenger.log("Created world(s) " + worldNames);
 	}
 
 	public boolean createSession(String sessionName) {
+		return createSession(sessionName, worldData.createWorldSetWithName(sessionName));
+	}
+
+	private boolean createSession(String sessionName, WorldSet worlds) {
 		if (sessions.containsKey(sessionName)) {
 			ConsoleMessenger.error("An instance of Bingo already exists in world '" + sessionName + "'!");
 			return false;
 		}
 
-		BingoSession session = new BingoSession(this, worldData.createWorldSetWithName(sessionName), config);
+		if (sessions.size() >= config.getOptionValue(BingoOptions.SETUP).maxConcurrentGames()) {
+			ConsoleMessenger.error("Cannot create Bingo game in world '" + sessionName + ", reached max concurrent game count");
+			return false;
+		}
+
+		BingoSession session = new BingoSession(this, worlds, config);
 		sessions.put(sessionName, session);
 		return true;
+	}
+
+	public boolean createSessionInExistingWorld(Key overworldKey) {
+		WorldSet worlds = worldSetFromExistingWorlds(overworldKey);
+		if (worlds == null) {
+			sendErrorOnJoin = true;
+			return false;
+		}
+		return createSession(overworldKey.value(), worldSetFromExistingWorlds(overworldKey));
+	}
+
+	public @Nullable WorldSet worldSetFromExistingWorlds(Key overworldKey) {
+		WorldHandle overworld = getServer().getWorld(overworldKey);
+		WorldHandle nether;
+		WorldHandle theEnd;
+		// Special case for default overworld...
+		if (overworldKey.equals(Key.key("minecraft:overworld"))) {
+			nether = getServer().getWorld(Key.key("minecraft:the_nether"));
+			theEnd = getServer().getWorld(Key.key("minecraft:the_end"));
+		} else {
+			nether = getServer().getWorld(WorldSet.netherKey(overworldKey));
+			theEnd = getServer().getWorld(WorldSet.theEndKey(overworldKey));
+		}
+
+		if (overworld == null) {
+			ConsoleMessenger.error("Could not create world group from existing world; " + overworldKey + " does not exist. Make sure the world exists and reload the plugin.");
+			return null;
+		}
+
+		boolean createNether = !getGameConfig().getOptionValue(BingoOptions.DISABLE_NETHER);
+		boolean createTheEnd = !getGameConfig().getOptionValue(BingoOptions.DISABLE_THE_END);
+
+		if (createNether) {
+			if (nether == null) {
+				ConsoleMessenger.error("Could not create world group from existing world; " + overworldKey + "_nether does not exist. Make sure the world exists and reload the plugin.");
+				return null;
+			}
+		}
+
+		if (createTheEnd) {
+			if (theEnd == null) {
+				ConsoleMessenger.error("Could not create world group from existing world; " + overworldKey + "_the_end does not exist. Make sure the world exists and reload the plugin.");
+				return null;
+			}
+		}
+
+		return new WorldSet(getServer(), overworldKey, createNether, createTheEnd);
 	}
 
 	public boolean destroySession(String sessionName) {
@@ -180,10 +273,10 @@ public class GameManager {
 			return "";
 		}
 
-		return getSessionNames().stream().filter(name -> getSession(name) != null).findFirst().orElse("");
+		return getSessionNames().stream().filter(name -> getSession(name).isPresent()).findFirst().orElse("");
 	}
 
-	public void onPluginDisable() {
+	public void cleanup() {
 		for (String session : new HashSet<>(sessions.keySet())) {
 			sessions.get(session).destroy();
 			sessions.remove(session);
@@ -199,7 +292,7 @@ public class GameManager {
 	}
 
 	public boolean canPlayerOpenMenus(PlayerHandle player) {
-		return getSessionFromWorld(player.world()) != null;
+		return getSessionFromWorld(player.world()).isPresent();
 	}
 
 	public boolean teleportPlayerToSession(PlayerHandle player, String sessionName) {
@@ -337,10 +430,22 @@ public class GameManager {
 			targetSession.get().addPlayer(player);
 		}
 
+		server.taskScheduler().runTask(_ -> player.updateCommands());
+
 		return new EventResult<>(cancel, null);
 	}
 
 	public void handlePlayerJoinsServer(final PlayerHandle player) {
+		if (BingoReloaded.isAdmin(player) && setupOnJoin) {
+			player.setGamemode(PlayerGamemode.SPECTATOR);
+			getRuntime().openSetupWizard(player);
+			setupOnJoin = false;
+		} else if (BingoReloaded.isAdmin(player) && sendErrorOnJoin) {
+			player.sendMessage(MessageParser.MINI_BUILDER.deserialize("v(<yellow>" + BingoReloaded.getMetaInfo().version() + "</yellow>): <red>Cannot start Bingo Reloaded, something is up with your world setup.</red> 2 common causes: \n" +
+					"<gray>1.</gray> Check if the world name is correctly specified. If your world is named differently from <aqua>" + getGameConfig().getOptionValue(BingoOptions.SETUP).lobbyWorldKey().map(Object::toString).orElse("???") + "</aqua> please edit the config by setting <aqua>defaultWorldName</aqua> to the actual world name." +
+					"\n<gray>2.</gray> Make sure If you have disabled the nether or the end, please reflect this change in the config by setting <aqua>disableNether/disableTheEnd</aqua> to true."));
+		}
+
 		getSessionFromWorld(player.world())
 				.ifPresent(session -> session.addPlayer(player));
 	}

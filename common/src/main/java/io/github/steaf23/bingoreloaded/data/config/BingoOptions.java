@@ -31,7 +31,7 @@ public class BingoOptions {
 	}
 
 	// General
-	public static final ConfigurationOption<GameSetup> SETUP = new NonSerializableOption<>("setup");
+	public static final ConfigurationOption<GameSetup> SETUP = new NonEditableOption<GameSetup>("setup", GameSetup.SERIALIZER);
 	public static final ConfigurationOption<String> LANGUAGE = new StringOption("language")
 			.withEditUpdate(ConfigurationOption.EditUpdateTime.AFTER_SERVER_RESTART);
 	public static final ConfigurationOption<Boolean> SAVE_PLAYER_STATISTICS = new BooleanOption("savePlayerStatistics");

@@ -26,8 +26,10 @@ import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
 import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
 import io.github.steaf23.bingoreloaded.gameloop.phase.PregameLobby;
 import io.github.steaf23.bingoreloaded.gui.BingoCardMapRenderer;
+import io.github.steaf23.bingoreloaded.gui.SetupWizard;
 import io.github.steaf23.bingoreloaded.gui.inventory.AdminBingoMenu;
 import io.github.steaf23.bingoreloaded.gui.inventory.LeaderboardMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.SelectGameMenu;
 import io.github.steaf23.bingoreloaded.gui.inventory.TeamCardSelectMenu;
 import io.github.steaf23.bingoreloaded.gui.inventory.TeamEditorMenu;
 import io.github.steaf23.bingoreloaded.gui.inventory.TeamSelectionMenu;
@@ -108,12 +110,12 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
 public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRuntime, Listener {
 
-	private PaperTaskScheduler tasks;
 	private PaperServer server;
 	private BingoReloaded bingo;
 	private MenuBoard menuBoard;
@@ -122,8 +124,10 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	private MenuPacketListener packetListener;
 	private BingoClientManager clientManager;
 	private CapacityInventoryProvider pouchInventoryProvider;
+	private SetupWizard wizard;
 
 	private final PaperResources resources;
+	private final PaperTaskScheduler tasks;
 
 	public BingoReloadedPaper() {
 		this.resources = new PaperResources(this);
@@ -173,6 +177,8 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 		packetListener = new MenuPacketListener(tasks);
 		bingo.reloadManager(server);
 
+		this.wizard = new SetupWizard(bingo.getGameManager());
+
 		if (bingo.config().getOptionValue(BingoOptions.DISABLE_CLIENT_MOD)) {
 			this.clientManager = new BingoClientManager.DisabledClientManager();
 		} else {
@@ -211,6 +217,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	@Override
 	public void onDisable() {
 		bingo.disable();
+		PacketEvents.getAPI().getEventManager().unregisterListener(packetListener);
 	}
 
 	@Override
@@ -315,6 +322,11 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	}
 
 	@Override
+	public void openSetupWizard(PlayerHandle player) {
+		wizard.startSetup(player);
+	}
+
+	@Override
 	public CardMenu createMenu(boolean textured, CardDisplayInfo displayInfo) {
 		boolean useHotswapMenu = displayInfo.mode() == BingoGamemodes.HOTSWAP || displayInfo.mode() == BingoGamemodes.BLITZ;
 		if (useHotswapMenu) {
@@ -349,9 +361,13 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	}
 
 	@Override
-	public void openTeamSelector(PlayerHandle player, BingoSession session) {
-		TeamSelectionMenu menu = new TeamSelectionMenu(menuBoard, session);
-		menu.open(player);
+	public void openTeamSelector(PlayerHandle player) {
+		Optional<BingoSession> session = bingo.getGameManager().getSessionOfPlayer(player);
+		if (session.isEmpty()) {
+			new SelectGameMenu(bingo.getGameManager(), menuBoard).open(player);
+		} else {
+			new TeamSelectionMenu(menuBoard, session.get()).open(player);
+		}
 	}
 
 	@Override

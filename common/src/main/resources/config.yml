@@ -1,19 +1,14 @@
-version: 3.6.0
+version: 3.7.0
 # ==========================================================================
 #    General Configuration Options
 # ==========================================================================
 
-# Choose between:
-#   - SINGLE_WORLD: The main server world is repurposed for the use of bingo. This mode assumes that bingo is the only gamemode or gameplay option on the server
-#       This makes is good to just play a few rounds with some friends without worrying about the world configurations.
-#       This can also be used for bigger server networks where each server represents an instance of the game.
-#   - SEPARATE_WORLDS: The plugin creates worlds specifically for the purpose of playing bingo.
-#       The main world can be converted to a lobby world but this is not required.
+#  Settings created on first startup and when /bingo setup
 setup:
-  useExistingWorld: true
-  maxWorlds: 1
-  maxGamesPerWorld: 1
-  lobbyWorld: "minecraft:overworld"
+  maxConcurrentGames: 1
+  lobbyMode: GAME_WORLD
+  lobbyWorldKey: "minecraft:overworld"
+  setupCompleted: false
 
 # The yml file that contains the language data that will be used for this plugin
 #   Choose from: en_us.yml, nl.yml, fr_fr.yml, pt_br.yml, du.yml, zh_cn.yml, ja_jp.yml, ru.yml

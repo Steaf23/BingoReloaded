@@ -320,6 +320,11 @@ public class PlayerHandlePaper implements PlayerHandle {
 	}
 
 	@Override
+	public void updateCommands() {
+		player.updateCommands();
+	}
+
+	@Override
 	public @NotNull Iterable<? extends Audience> audiences() {
 		return List.of(player);
 	}

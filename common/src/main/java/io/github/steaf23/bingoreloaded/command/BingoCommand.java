@@ -35,14 +35,18 @@ import io.github.steaf23.bingoreloaded.settings.CustomKit;
 import io.github.steaf23.bingoreloaded.settings.PlayerKit;
 import io.github.steaf23.bingoreloaded.tasks.data.ItemTask;
 import io.github.steaf23.bingoreloaded.util.BingoPlayerSender;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 
 public class BingoCommand<Source> extends MappedCommand<Source> {
 
@@ -56,17 +60,18 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 
 		execute(this::bingo);
 
-		then(literal("vote").executes(sessionExecutor(this::vote)));
+		this.addSessionSubAction("vote", this::vote);
 
-		this.addSessionSubAction("join", (source, session) -> {
-			if (!(source.user() instanceof PlayerHandle player)) {
-				return 0;
-			}
+		then(literal("join")
+				.executes(executor(source -> {
+					if (!(source.user() instanceof PlayerHandle player)) {
+						return 0;
+					}
 
-			source.context().runtime().openTeamSelector(player, session);
-			return Command.SINGLE_SUCCESS;
-		});
-
+					source.context().runtime().openTeamSelector(player);
+					return Command.SINGLE_SUCCESS;
+				}))
+		);
 
 		this.addSessionSubAction("leave", (source, session) -> {
 			if (!(source.user() instanceof PlayerHandle player)) {
@@ -80,7 +85,6 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 			}
 			return 0;
 		});
-
 
 		this.addSessionSubAction("getcard", (source, session) -> {
 			if (!(source.user() instanceof PlayerHandle player)) {
@@ -173,7 +177,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		})));
 
 		then(literal("start")
-				.requires(permissionRequirement(List.of("bingo.host")))
+				.requires(permissionRequirement(List.of("bingo.host")).and(sessionRequirement()))
 				.executes(sessionExecutor((source, args, session) -> {
 					return start(source, session, false, 0);
 				}))
@@ -287,6 +291,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		});
 
 		then(List.of("bingo.admin"), literal("lobby")
+				.executes(executor(this::checkLobby))
 				.then(literal("create")
 						.executes(executor(this::createLobby)))
 				.then(literal("remove")
@@ -308,6 +313,9 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 							return Command.SINGLE_SUCCESS;
 						})))
 		);
+
+		then(List.of("bingo.admin"), literal("setup")
+				.executes(executor(this::setup)));
 	}
 
 	public int bingo(BingoCommandSource source) {
@@ -538,12 +546,70 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		return Command.SINGLE_SUCCESS;
 	}
 
+	public int checkLobby(BingoCommandSource source) {
+		if (!(source.user() instanceof PlayerHandle player)) {
+			if (lobbyData.getCreatedLobby() != null) {
+				GlobalPosition lobbyPos = lobbyData.getCreatedLobby().spawnPosition();
+				source.user().sendMessage(MessageParser.MINI_BUILDER.deserialize(
+						"The lobby is created in world '<yellow>" + lobbyPos.dimension() + "</yellow>' at position <green>[" +
+								lobbyPos.blockX() + ", " + lobbyPos.blockY() + ", " + lobbyPos.blockZ() + "]</green>"
+				));
+				if (!source.context().getConfigOption(BingoOptions.TELEPORT_TO_LOBBY_AFTER_GAME)) {
+					source.user().sendMessage(MessageParser.MINI_BUILDER.deserialize(
+							"The lobby is disabled in the config, change <yellow>teleportToLobbyAfterGame.enabled</yellow> to <green>true</green> to use the created lobby."
+					));
+				}
+			}
+			else {
+				source.user().sendMessage(MessageParser.MINI_BUILDER.deserialize(
+						"There is no lobby created yet, create one in-game using <red>/bingo lobby create</red>"
+				));
+			}
+			return Command.SINGLE_SUCCESS;
+		}
+
+		if (lobbyData.getCreatedLobby() != null) {
+			GlobalPosition lobbyPos = lobbyData.getCreatedLobby().spawnPosition();
+			Component message = BingoMessage.createHoverSuggestMessage(
+					MessageParser.MINI_BUILDER.deserialize("The lobby is created in world '<yellow>" + lobbyPos.dimension() + "</yellow>' at position "),
+					MessageParser.MINI_BUILDER.deserialize("<green>[" + lobbyPos.blockX() + ", " + lobbyPos.blockY() + ", " + lobbyPos.blockZ() + "]</green>"),
+					HoverEvent.showText(Component.text("Click to teleport")), Component.empty(),
+					"/execute in " + lobbyPos.dimension() + " run tp @s " + lobbyPos.blockX() + " " + lobbyPos.blockY() + " " + lobbyPos.blockZ());
+			player.sendMessage(message);
+			if (!source.context().getConfigOption(BingoOptions.TELEPORT_TO_LOBBY_AFTER_GAME)) {
+				BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
+						"The lobby is disabled in the config, change <yellow>teleportToLobbyAfterGame.enabled</yellow> to <green>true</green> to use the created lobby."
+				), player);
+			}
+		}
+		else {
+			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
+					"There is no lobby created yet, create one in-game using <red>/bingo lobby create</red>"
+			), player);
+			Key lobby = lobbyWorldKey();
+			if (!player.world().key().equals(lobby)) {
+				BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
+						"<red>However, the world you are currently in (<yellow>" + player.world().key() + "</yellow>) does not allow a lobby.</red>\n" +
+						"<gray>You can only create a lobby in <green>" + lobbyWorldKey() + "</green></gray>"
+				), player);
+			}
+		}
+		return Command.SINGLE_SUCCESS;
+	}
+
 	public int createLobby(BingoCommandSource source) {
 		if (!(source.user() instanceof PlayerHandle player)) {
 			return 0;
 		}
 
-		GameManager gameManager = source.gameManager();
+		Key lobby = lobbyWorldKey();
+		if (!player.world().key().equals(lobby)) {
+			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
+					"<red>The world you are currently in (<yellow>" + player.world().key() + "</yellow>) does not allow a lobby.</red>\n" +
+							"<gray>You can only create a lobby in <green>" + lobbyWorldKey() + "</green></gray>"
+			), player);
+			return 0;
+		}
 
 		GlobalPosition pos = player.position();
 		Optional<BingoSession> session = source.getSession();
@@ -552,6 +618,8 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize("<red>Lobby cannot be created in a bingo-world. Please create it in the lobby world as defined by defaultWorldName.</red>"), player);
 			return 0;
 		}
+
+		GameManager gameManager = source.gameManager();
 		gameManager.getLobbyData().create(pos);
 		BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize("<green>Created a lobby spawn point at this position.\nPlayers can be teleported here using the option <dark_green>teleportToLobbyAfterGame</dark_green>.</green>"), player);
 
@@ -569,21 +637,37 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		return Command.SINGLE_SUCCESS;
 	}
 
+	public @Nullable Key lobbyWorldKey() {
+		return config.getOptionValue(BingoOptions.SETUP).lobbyWorldKey().orElse(null);
+	}
+
+	public int setup(BingoCommandSource source) {
+		if (!(source.user() instanceof PlayerHandle player)) {
+			return 0;
+		}
+
+		source.gameManager().getRuntime().openSetupWizard(player);
+		return Command.SINGLE_SUCCESS;
+	}
+
 	public void addSessionSubAction(String name, BiFunction<BingoCommandSource, BingoSession, Integer> action) {
 		then(literal(name)
+				.requires(sessionRequirement())
 				.executes(sessionExecutor((source, _, session) -> action.apply(source, session)))
+		);
+	}
+
+	public void addSessionSubAction(String name, SessionActionExecutor<Source> sessionExecutor) {
+		then(literal(name)
+				.requires(sessionRequirement())
+				.executes(sessionExecutor(sessionExecutor))
 		);
 	}
 
 	public void addSessionSubAction(String name, List<String> permissions, BiFunction<BingoCommandSource, BingoSession, Integer> action) {
 		then(permissions, literal(name)
+				.requires(sessionRequirement())
 				.executes(sessionExecutor((source, _, session) -> action.apply(source, session)))
-		);
-	}
-
-	public void addSessionSubAction(String name, SessionActionExecutor<Source> action) {
-		then(literal(name)
-				.executes(sessionExecutor(action))
 		);
 	}
 
@@ -605,6 +689,13 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 				return 0;
 			}
 			return executor.execute(source, ctx, session.orElseThrow());
+		};
+	}
+
+	public Predicate<Source> sessionRequirement() {
+		return source -> {
+			BingoCommandSource mapped = mapSource(source);
+			return mapped.getSession().isPresent();
 		};
 	}
 

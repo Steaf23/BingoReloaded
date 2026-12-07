@@ -262,7 +262,7 @@ public class PregameLobby implements GamePhase
             runtime.openVoteMenu(player, this);
             return EventResult.CONSUME;
         } else if (PlayerKit.TEAM_ITEM.isCompareKeyEqual(stack)) {
-            runtime.openTeamSelector(player, session);
+            runtime.openTeamSelector(player);
             return EventResult.CONSUME;
         } else if (PlayerKit.ADMIN_ITEM.isCompareKeyEqual(stack)) {
             runtime.openBingoMenu(player, session);

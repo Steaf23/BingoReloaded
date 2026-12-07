@@ -68,6 +68,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -234,8 +235,8 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	}
 
 	@Override
-	public void openTeamSelector(PlayerHandle player, BingoSession session) {
-		new TeamSelectionMenu(menuBoard, session).open(player);
+	public void openTeamSelector(PlayerHandle player) {
+		bingo.getGameManager().getSessionOfPlayer(player).ifPresent(session -> new TeamSelectionMenu(menuBoard, session).open(player));
 	}
 
 	@Override

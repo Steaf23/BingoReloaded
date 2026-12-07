@@ -64,7 +64,7 @@ public class MappedCommand<Source> {
 			then(node);
 			return;
 		}
-		rootBuilder.then(node.requires(permissionRequirement(permissions)));
+		rootBuilder.then(node.requires(node.getRequirement().and(permissionRequirement(permissions))));
 	}
 
 	public Predicate<Source> permissionRequirement(List<String> permissions) {

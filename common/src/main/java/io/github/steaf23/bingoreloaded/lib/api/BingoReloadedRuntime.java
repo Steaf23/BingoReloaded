@@ -45,11 +45,12 @@ public interface BingoReloadedRuntime {
 
 	CapacityInventoryProvider getPouchInventoryProvider();
 
+	void openSetupWizard(PlayerHandle player);
 	void openBingoMenu(PlayerHandle player, BingoSession session);
 	void openTeamEditor(PlayerHandle player);
 	void openBingoCreator(PlayerHandle player);
 	void openTeamCardSelect(PlayerHandle player, BingoSession session);
-	void openTeamSelector(PlayerHandle player, BingoSession session);
+	void openTeamSelector(PlayerHandle player);
 	void openVoteMenu(PlayerHandle player, PregameLobby lobby);
 	void openLeaderboard(PlayerHandle player, LeaderboardData historyData, boolean categorizeByPresets);
 	void openTeamTeleporter(BingoPlayer player, BingoGame game, Consumer<PlayerHandle> callback);

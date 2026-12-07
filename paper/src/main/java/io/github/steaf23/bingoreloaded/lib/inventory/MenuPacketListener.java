@@ -9,21 +9,13 @@ import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformTaskScheduler;
 import io.github.steaf23.bingoreloaded.lib.events.PlayerDisplayAnvilTextChangedEvent;
 import org.bukkit.Bukkit;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 public class MenuPacketListener extends SimplePacketListenerAbstract
 {
-    //Packet events listener =========================================
-    protected final Map<UUID, Integer> openPlayerInventories;
-
     private final PlatformTaskScheduler tasks;
 
     public MenuPacketListener(PlatformTaskScheduler tasks) {
         this.tasks = tasks;
         PacketEvents.getAPI().getEventManager().registerListener(this);
-        this.openPlayerInventories = new HashMap<>();
     }
 
     @Override

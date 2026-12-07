@@ -155,6 +155,7 @@ public enum BingoMessage
     KIT_RELOADED_NAME("menu.kits.reloaded.name"),
     KIT_RELOADED_DESC("menu.kits.reloaded.desc"),
     KIT_CUSTOM_NAME("menu.kits.custom"),
+    SELECT_GAME_MENU("menu.select_game_menu"),
     TELEPORT_TO_START("game.player.teleport_to_start"),
     ITEM_CARD_NAME("items.card.name"),
     ITEM_CARD_DESC("items.card.desc"),
@@ -283,6 +284,10 @@ public enum BingoMessage
 
     public static Component createHoverCommandMessage(Component prefix, Component hoverable, HoverEvent<?> hover, Component postfix, @NotNull String command) {
         return prefix.append(hoverable.clickEvent(ClickEvent.runCommand(command)).hoverEvent(hover)).append(postfix);
+    }
+
+    public static Component createHoverSuggestMessage(Component prefix, Component hoverable, HoverEvent<?> hover, Component postfix, @NotNull String command) {
+        return prefix.append(hoverable.clickEvent(ClickEvent.suggestCommand(command)).hoverEvent(hover)).append(postfix);
     }
 
     public static Component createHoverableMessage(Component prefix, Component hoverable, HoverEvent<?> hover, Component postfix) {
