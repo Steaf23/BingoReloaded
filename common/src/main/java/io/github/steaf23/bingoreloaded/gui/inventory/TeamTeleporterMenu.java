@@ -97,7 +97,9 @@ public class TeamTeleporterMenu extends BasicMenu {
 	public void playerClickedCallback(PlayerHandle currentPlayer, UUID playerId) {
 		game.getSession().teamManager.getParticipants().stream()
 				.filter(participant -> participant.getId().equals(playerId))
-				.findAny().flatMap(BingoParticipant::sessionPlayer).ifPresentOrElse(player -> {
+				.findAny()
+				.flatMap(BingoParticipant::sessionPlayer)
+				.ifPresentOrElse(player -> {
 							currentPlayer.teleportAsync(player.position());
 							close(currentPlayer);
 							optionSelected.accept(currentPlayer);

@@ -254,16 +254,6 @@ public class BingoSession implements ForwardingAudience
 
     public void addPlayer(PlayerHandle player) {
         onPlayerJoinedSessionWorld(player);
-
-		// Teleport players always to the lobby if they haven't played before if the game is not running.
-		if (teamManager.getPlayerAsParticipant(player) == null || !isRunning()) {
-			BingoLobby lobby = gameManager.getLobbyData().getCreatedLobby();
-            if (lobby != null && lobby.spawnPosition() != null) {
-                player.setRespawnPoint(lobby.spawnPosition(), true);
-                int spread = config.getOptionValue(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
-                player.teleportAsync(BlockBuilder.getRandomPosWithinRange(lobby.spawnPosition(), spread, spread));
-            }
-		}
         BingoReloaded.sendResourcePack(player);
     }
 
@@ -356,7 +346,7 @@ public class BingoSession implements ForwardingAudience
                 return;
             }
 
-            if (teamManager.getActiveTeams().getOnlineTeamCount() <= 1 || teamManager.getActiveTeams().getAllOnlineParticipants().isEmpty()) {
+            if (teamManager.getActiveTeams().getOnlineTeamCount() <= 1 || teamManager.getActiveTeams().getAllPresentParticipantsInWorld().isEmpty()) {
                 if (isRunning()) {
                     ConsoleMessenger.log(Component.text("Ending game because there is no competition anymore.").color(NamedTextColor.LIGHT_PURPLE), gameManager.getNameOfSession(this));
                 }
@@ -504,7 +494,10 @@ public class BingoSession implements ForwardingAudience
     }
 
     public Set<PlayerHandle> allPlayers() {
-        return teamManager.getParticipants().stream().map(BingoParticipant::sessionPlayer).flatMap(Optional::stream).collect(Collectors.toSet());
+        return teamManager.getParticipants().stream()
+                .map(BingoParticipant::sessionPlayer)
+                .flatMap(Optional::stream)
+                .collect(Collectors.toSet());
     }
 
     @Override
@@ -524,7 +517,7 @@ public class BingoSession implements ForwardingAudience
         if (config.getOptionValue(BingoOptions.SAVE_PLAYER_INFORMATION) &&
                 config.getOptionValue(BingoOptions.LOAD_PLAYER_INFORMATION_STRATEGY) == BingoOptions.LoadPlayerInformationStrategy.AFTER_GAME) {
             for (BingoParticipant participant : teamManager.getParticipants()) {
-                participant.sessionPlayer().ifPresent(player -> {
+                participant.onlinePlayer().ifPresent(player -> {
                     teamManager.removeMemberFromTeam(participant);
                     gameManager.getPlayerData().loadPlayer(player);
                 });

@@ -56,7 +56,7 @@ public class ActionBarManager
 
         ActionBarMessage messageToShow = topMessage;
         session.teamManager.getParticipants().forEach(p -> {
-            p.sessionPlayer().ifPresent(player -> {
+            p.onlinePlayer().ifPresent(player -> {
                 player.sendActionBar(messageToShow.messageTemplate.apply(player));
             });
         });

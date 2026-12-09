@@ -177,7 +177,7 @@ public class CustomWorldCreator_V26_2 {
 		LevelStem customStem;
 		if (noiseSettingsLocation == null)
 		{
-			DebugLogger.addLog("Noise generation settings location null (invalid namespaced key");
+			DebugLogger.addLog("Noise generation settings location null (invalid namespaced key)");
 			customStem = existingStem;
 		}
 		else if (existingStem == null) {

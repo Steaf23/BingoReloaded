@@ -189,7 +189,7 @@ public class TaskProgressTracker
     public void handlePlayerStatIncrement(PlayerHandle player, StatisticHandle statistic, int newValue) {
 
         BingoParticipant participant = game.getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.sessionPlayer().isEmpty())
+        if (participant == null || participant.isNotInSession())
             return;
 
         statisticTracker.handleStatisticIncrement(participant, statistic, newValue, game);

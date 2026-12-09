@@ -365,7 +365,7 @@ public class BasicTeamManager implements TeamManager {
 	private void removeAbsentMembers() {
 		activeTeams.forEach(t -> {
 			for (BingoParticipant participant : new HashSet<>(t.getMembers())) {
-				if (!participant.alwaysActive() && participant.sessionPlayer().isEmpty()) {
+				if (!participant.alwaysActive() && participant.isNotInSession()) {
 					removeMemberFromTeam(participant, false);
 				}
 			}

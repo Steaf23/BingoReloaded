@@ -2,6 +2,7 @@ package io.github.steaf23.bingoreloaded.gameloop;
 
 import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.api.BingoEventListener;
+import io.github.steaf23.bingoreloaded.data.BingoLobby;
 import io.github.steaf23.bingoreloaded.data.BingoLobbyData;
 import io.github.steaf23.bingoreloaded.data.PlayerSerializationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
@@ -30,6 +31,7 @@ import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.event.EventResult;
 import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.lib.util.DebugLogger;
+import io.github.steaf23.bingoreloaded.lib.world.BlockBuilder;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.protocol.message.MessageParser;
@@ -366,26 +368,27 @@ public class GameManager {
 		DebugLogger.addLog("Target world: " + targetWorld.key());
 
 		Optional<BingoSession> sourceSession = getSessionFromWorld(sourceWorld);
-		Optional<BingoSession> targetSession = getSessionFromWorld(targetWorld);
+		Optional<BingoSession> optionalTarget = getSessionFromWorld(targetWorld);
 
 		DebugLogger.addLog("Source session: " + (sourceSession.isPresent() ? getNameOfSession(sourceSession.get()) : "<NULL>"));
-		DebugLogger.addLog("Target session: " +  (targetSession.isPresent() ? getNameOfSession(targetSession.get()) : "<NULL>"));
+		DebugLogger.addLog("Target session: " +  (optionalTarget.isPresent() ? getNameOfSession(optionalTarget.get()) : "<NULL>"));
 
 		// We could have gone through a portal, so still both worlds could be in the same session, so we can return.
-		if (sourceSession.equals(targetSession)) {
+		if (sourceSession.equals(optionalTarget)) {
 			DebugLogger.addLog("Teleported using a portal, target session is the source session.");
 			return EventResult.IGNORE;
 		}
 
 		boolean savePlayerInformation = config.getOptionValue(BingoOptions.SAVE_PLAYER_INFORMATION);
+		boolean goingToLobbyWorld = config.getOptionValue(BingoOptions.SETUP).lobbyWorldKey().map(key -> key.equals(targetWorld.key())).orElse(false);
 
 		boolean cancel = false;
 		if (sourceSession.isPresent()) {
-			if (targetSession.isEmpty()) {
+			if (optionalTarget.isEmpty()) {
 				DebugLogger.addLog("Player leaving the bingo world");
 				player.clearInventory(); // If we are leaving a bingo world, we can always clear the player's inventory
 
-				if (savePlayerInformation) {
+				if (savePlayerInformation && !goingToLobbyWorld) {
 					teleportingPlayers.add(player.uniqueId());
 					DebugLogger.addLog("Scheduling player load...");
 					// load player will teleport them, so we have to schedule it to make sure to do the right thing
@@ -404,8 +407,10 @@ public class GameManager {
 			sourceSession.get().removePlayer(player);
 		}
 
-		if (targetSession.isPresent()) {
-			if (savePlayerInformation && sourceSession.isEmpty()) {
+		if (optionalTarget.isPresent()) {
+			BingoSession targetSession = optionalTarget.get();
+			boolean wasInLobbyWorld = config.getOptionValue(BingoOptions.SETUP).lobbyWorldKey().map(key -> key.equals(player.world().key())).orElse(false);
+			if (savePlayerInformation && sourceSession.isEmpty() && !wasInLobbyWorld) {
 				DebugLogger.addLog("Saving player data as they are entering a session world");
                 // Only save player data if it does not pertain to a bingo world
                 SerializablePlayer serializablePlayer = SerializablePlayer.fromPlayer(BingoReloaded.getMetaInfo().version(), player);
@@ -414,6 +419,9 @@ public class GameManager {
 
 			// If the player was already playing in another session, remove them from that game first
 			getSessionOfPlayer(player).ifPresent(previousSession -> {
+				if (previousSession == targetSession) {
+					return;
+				}
 				BingoParticipant participant = previousSession.teamManager.getPlayerAsParticipant(player);
 				if (participant != null) {
 					previousSession.removeParticipant(participant);
@@ -426,8 +434,13 @@ public class GameManager {
 			});
 
 			// set spawn point of player in session world
-			player.setRespawnPoint(targetSession.get().getOverworld().spawnPoint(), true);
-			targetSession.get().addPlayer(player);
+			player.setRespawnPoint(targetSession.getOverworld().spawnPoint(), true);
+			targetSession.addPlayer(player);
+		}
+
+		if (goingToLobbyWorld) {
+			teleportToLobby(player, optionalTarget.orElse(null));
+			DebugLogger.addLog("Player teleported to the lobby world!");
 		}
 
 		server.taskScheduler().runTask(_ -> player.updateCommands());
@@ -479,5 +492,17 @@ public class GameManager {
 
 	public LeaderboardData getLeaderboard() {
 		return leaderboard;
+	}
+
+	private void teleportToLobby(PlayerHandle player, @Nullable BingoSession sessionInWorld) {
+		// Teleport players always to the lobby if they haven't played before if the game is not running.
+		if (sessionInWorld == null || !sessionInWorld.isRunning()) {
+			BingoLobby lobby = lobbyData.getCreatedLobby();
+			if (lobby != null && lobby.spawnPosition() != null) {
+				player.setRespawnPoint(lobby.spawnPosition(), true);
+				int spread = config.getOptionValue(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
+				player.teleportAsync(BlockBuilder.getRandomPosWithinRange(lobby.spawnPosition(), spread, spread));
+			}
+		}
 	}
 }

@@ -26,6 +26,15 @@ public interface BingoParticipant extends ForwardingAudience.Single {
 	UUID getId();
 
 	Optional<PlayerHandle> sessionPlayer();
+	Optional<PlayerHandle> onlinePlayer();
+
+	default boolean isNotInSession() {
+		return sessionPlayer().isEmpty();
+	}
+
+	default boolean isOffline() {
+		return onlinePlayer().isEmpty();
+	}
 
 	String getName();
 

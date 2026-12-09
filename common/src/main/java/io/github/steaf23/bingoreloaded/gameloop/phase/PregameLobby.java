@@ -278,7 +278,7 @@ public class PregameLobby implements GamePhase
         settingsDisplay.update(session.getGameManager().getServer(), infoMenu);
 
         if (playerCountTimer.isRunning() && playerCountTimer.getTime() > 10) {
-            event.participant().sessionPlayer().ifPresent(p -> {
+            event.participant().onlinePlayer().ifPresent(p -> {
                 BingoMessage.STARTING_STATUS.sendToAudience(p,
                         Component.text(playerCountTimer.getTime()).color(NamedTextColor.GOLD));
             });

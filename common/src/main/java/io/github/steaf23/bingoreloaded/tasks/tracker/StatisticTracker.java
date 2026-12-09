@@ -1,7 +1,6 @@
 package io.github.steaf23.bingoreloaded.tasks.tracker;
 
 import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
-import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.api.statistics.StatisticHandle;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.player.BingoPlayer;
@@ -13,72 +12,61 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class StatisticTracker
-{
-    private final List<StatisticProgress> statistics;
+public class StatisticTracker {
 
-    public StatisticTracker()
-    {
-        this.statistics = new ArrayList<>();
-    }
+	private final List<StatisticProgress> statistics;
 
-    public double getProgressLeft(BingoPlayer player, StatisticHandle statistic)
-    {
-        List<StatisticProgress> statProgress = statistics.stream().filter(progress ->
-                progress.getParticipant().equals(player) && progress.getStatistic().equals(statistic)).toList();
+	public StatisticTracker() {
+		this.statistics = new ArrayList<>();
+	}
 
-        if (statProgress.size() != 1)
-            return Double.MAX_VALUE;
+	public double getProgressLeft(BingoPlayer player, StatisticHandle statistic) {
+		List<StatisticProgress> statProgress = statistics.stream().filter(progress ->
+				progress.getParticipant().equals(player) && progress.getStatistic().equals(statistic)).toList();
 
-        return statProgress.getFirst().getProgressLeft();
-    }
+		if (statProgress.size() != 1)
+			return Double.MAX_VALUE;
 
-    public void addStatistic(StatisticTask statTask, BingoParticipant participant, Consumer<StatisticProgress> completedCallback) {
-        if (statistics.stream().anyMatch(progress ->
-                progress.getParticipant().equals(participant) && progress.getStatistic().equals(statTask.statistic())))
-            return;
+		return statProgress.getFirst().getProgressLeft();
+	}
 
-        setPlayerStatistic(statTask.statistic(), participant, 0);
-        statistics.add(new StatisticProgress(statTask.statistic(), participant, statTask.count(), completedCallback));
-    }
+	public void addStatistic(StatisticTask statTask, BingoParticipant participant, Consumer<StatisticProgress> completedCallback) {
+		if (statistics.stream().anyMatch(progress ->
+				progress.getParticipant().equals(participant) && progress.getStatistic().equals(statTask.statistic())))
+			return;
 
-    public void removeStatistic(StatisticTask task) {
-        statistics.removeIf(progress -> progress.getStatistic().equals(task.statistic()));
-    }
+		setPlayerStatistic(statTask.statistic(), participant, 0);
+		statistics.add(new StatisticProgress(statTask.statistic(), participant, statTask.count(), completedCallback));
+	}
 
-    public void updateProgress()
-    {
-        statistics.forEach(StatisticProgress::updatePeriodicProgress);
-        statistics.removeIf(StatisticProgress::done);
-    }
+	public void removeStatistic(StatisticTask task) {
+		statistics.removeIf(progress -> progress.getStatistic().equals(task.statistic()));
+	}
 
-    public void reset()
-    {
-        statistics.clear();
-    }
+	public void updateProgress() {
+		statistics.forEach(StatisticProgress::updatePeriodicProgress);
+		statistics.removeIf(StatisticProgress::done);
+	}
 
-    public void handleStatisticIncrement(@NotNull BingoParticipant player, StatisticHandle statistic, int newValue, final BingoGame game)
-    {
-        BingoTeam team = player.getTeam();
-        if (team == null)
-            return;
+	public void reset() {
+		statistics.clear();
+	}
 
-        List<StatisticProgress> matchingStatistic = statistics.stream().filter(progress ->
-                progress.getParticipant().equals(player) && progress.getStatistic().equals(statistic)).toList();
-        if (matchingStatistic.size() == 1)
-        {
-            matchingStatistic.getFirst().setProgress(newValue);
-        }
+	public void handleStatisticIncrement(@NotNull BingoParticipant player, StatisticHandle statistic, int newValue, final BingoGame game) {
+		BingoTeam team = player.getTeam();
+		if (team == null)
+			return;
 
-        statistics.removeIf(StatisticProgress::done);
-    }
+		List<StatisticProgress> matchingStatistic = statistics.stream().filter(progress ->
+				progress.getParticipant().equals(player) && progress.getStatistic().equals(statistic)).toList();
+		if (matchingStatistic.size() == 1) {
+			matchingStatistic.getFirst().setProgress(newValue);
+		}
 
-    public void setPlayerStatistic(StatisticHandle statistic, BingoParticipant player, int value)
-    {
-        if (player.sessionPlayer().isEmpty())
-            return;
+		statistics.removeIf(StatisticProgress::done);
+	}
 
-        PlayerHandle gamePlayer = player.sessionPlayer().get();
-        gamePlayer.setStatisticValue(statistic, value);
-    }
+	public void setPlayerStatistic(StatisticHandle statistic, BingoParticipant player, int value) {
+		player.sessionPlayer().ifPresent(handle -> handle.setStatisticValue(statistic, value));
+	}
 }

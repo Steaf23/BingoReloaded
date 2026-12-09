@@ -59,8 +59,13 @@ public class BingoPlayer implements BingoParticipant
      * @return the player that belongs to this BingoPlayer, if this player is in a session world, otherwise returns null
      */
     public Optional<PlayerHandle> sessionPlayer() {
+        return onlinePlayer().filter(session::hasPlayer);
+    }
+
+    @Override
+    public Optional<PlayerHandle> onlinePlayer() {
         PlayerHandle player = server.getPlayerFromUniqueId(playerId);
-        if (player == null || !session.hasPlayer(player)) {
+        if (player == null) {
             return Optional.empty();
         }
         return Optional.of(player);
@@ -83,11 +88,10 @@ public class BingoPlayer implements BingoParticipant
 
     @Override
     public void giveKit(PlayerKit kit) {
-        if (sessionPlayer().isEmpty())
-            return;
+        sessionPlayer().ifPresent(player -> giveKitToPlayer(player, kit));
+    }
 
-        PlayerHandle player = sessionPlayer().get();
-
+    private void giveKitToPlayer(PlayerHandle player, PlayerKit kit) {
         var items = kit.getItems(getTeam());
         player.closeInventory();
         player.clearInventory();
@@ -110,30 +114,28 @@ public class BingoPlayer implements BingoParticipant
 
     @Override
     public void giveEffects(EnumSet<EffectOptionFlags> effects, int gracePeriod) {
-        if (sessionPlayer().isEmpty())
-            return;
-
         takeEffects(false);
-        PlayerHandle player = sessionPlayer().get();
 
-        tasks.runTask(task -> {
-            if (effects.contains(EffectOptionFlags.NIGHT_VISION))
-                player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:night_vision"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
-            if (effects.contains(EffectOptionFlags.WATER_BREATHING))
-                player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:water_breathing"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
-            if (effects.contains(EffectOptionFlags.FIRE_RESISTANCE))
-                player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:fire_resistance"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
-            if (effects.contains(EffectOptionFlags.SPEED))
-                player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:speed"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
-            player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:saturation"), 2)
-                    .setAmplifier(100)
-                    .setParticles(false));
-            player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:regeneration"), 2)
-                    .setAmplifier(100)
-                    .setParticles(false));
-            player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:resistance"), BingoReloaded.ONE_SECOND * gracePeriod)
-                    .setAmplifier(100)
-                    .setParticles(false));
+        tasks.runTask(_ -> {
+            sessionPlayer().ifPresent(player -> {
+                if (effects.contains(EffectOptionFlags.NIGHT_VISION))
+                    player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:night_vision"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
+                if (effects.contains(EffectOptionFlags.WATER_BREATHING))
+                    player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:water_breathing"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
+                if (effects.contains(EffectOptionFlags.FIRE_RESISTANCE))
+                    player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:fire_resistance"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
+                if (effects.contains(EffectOptionFlags.SPEED))
+                    player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:speed"), PotionEffectInstance.INFINITE_DURATION).setParticles(false));
+                player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:saturation"), 2)
+                        .setAmplifier(100)
+                        .setParticles(false));
+                player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:regeneration"), 2)
+                        .setAmplifier(100)
+                        .setParticles(false));
+                player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:resistance"), BingoReloaded.ONE_SECOND * gracePeriod)
+                        .setAmplifier(100)
+                        .setParticles(false));
+            });
         });
     }
 
@@ -148,21 +150,14 @@ public class BingoPlayer implements BingoParticipant
                 p.clearAllEffects();
             }
         } else {
-            if (sessionPlayer().isEmpty())
-                return;
-
-            sessionPlayer().get().clearAllEffects();
+            sessionPlayer().ifPresent(PlayerHandle::clearAllEffects);
         }
     }
 
     @Override
     public void showDeathMatchTask(ItemTask task) {
-        if (sessionPlayer().isEmpty())
-            return;
-
-        sessionPlayer().get()
-                .sendMessage(BingoMessage.DEATHMATCH_ITEM.asPhrase(ComponentUtils.itemName(task.itemType()))
-                        .color(NamedTextColor.GOLD));
+        sendMessage(BingoMessage.DEATHMATCH_ITEM.asPhrase(ComponentUtils.itemName(task.itemType()))
+                .color(NamedTextColor.GOLD));
     }
 
     @Override
@@ -204,7 +199,7 @@ public class BingoPlayer implements BingoParticipant
     public void setTeam(@Nullable BingoTeam team) {
         this.team = team;
 
-		sessionPlayer().ifPresent(p -> p.setWaypointColor(team == null ? null : team.getColor()));
+		onlinePlayer().ifPresent(p -> p.setWaypointColor(team == null ? null : team.getColor()));
     }
 
     @Override
@@ -214,6 +209,6 @@ public class BingoPlayer implements BingoParticipant
 
     @Override
     public @NotNull Audience audience() {
-        return sessionPlayer().isPresent() ? sessionPlayer().get() : Audience.empty();
+        return onlinePlayer().isPresent() ? onlinePlayer().get() : Audience.empty();
     }
 }

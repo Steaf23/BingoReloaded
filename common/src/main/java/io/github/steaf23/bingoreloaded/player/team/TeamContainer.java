@@ -64,9 +64,15 @@ public class TeamContainer implements Iterable<BingoTeam>
         return allPlayers;
     }
 
-    public Set<BingoParticipant> getAllOnlineParticipants() {
+    public Set<BingoParticipant> getAllPresentParticipantsInWorld() {
         return getAllParticipants().stream()
                 .filter(p -> p.sessionPlayer().isPresent() || p.alwaysActive())
+                .collect(Collectors.toSet());
+    }
+
+    public Set<BingoParticipant> getAllOnlineParticipants() {
+        return getAllParticipants().stream()
+                .filter(p -> p.onlinePlayer().isPresent() || p.alwaysActive())
                 .collect(Collectors.toSet());
     }
 
@@ -95,8 +101,7 @@ public class TeamContainer implements Iterable<BingoTeam>
         return teams.contains(team);
     }
 
-    public Optional<BingoTeam> getById(String teamId)
-    {
+    public Optional<BingoTeam> getById(String teamId) {
         return teams.stream().filter(t -> t.getIdentifier().equals(teamId)).findFirst();
     }
 

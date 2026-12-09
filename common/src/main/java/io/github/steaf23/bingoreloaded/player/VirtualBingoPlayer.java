@@ -54,6 +54,11 @@ public class VirtualBingoPlayer implements BingoParticipant
     }
 
     @Override
+    public Optional<PlayerHandle> onlinePlayer() {
+        return Optional.empty();
+    }
+
+    @Override
     public UUID getId() {
         return id;
     }

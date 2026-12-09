@@ -71,6 +71,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -201,11 +202,11 @@ public class BingoGame implements GamePhase
 
         getTeamManager().getParticipants().forEach(p ->
         {
-            if (p.sessionPlayer().isPresent()) {
-                PlayerHandle player = p.sessionPlayer().get();
+            p.giveKit(settings.kit());
+            returnCardToPlayer(settings.kit().getCardSlot(), p);
 
-                p.giveKit(settings.kit());
-                returnCardToPlayer(settings.kit().getCardSlot(), p);
+            if (p.onlinePlayer().isPresent()) {
+                PlayerHandle player = p.onlinePlayer().get();
                 player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:resistance"),
                         BingoReloaded.ONE_SECOND * config.getOptionValue(BingoOptions.STARTING_COUNTDOWN_TIME))
                         .setAmplifier(100)
@@ -289,7 +290,7 @@ public class BingoGame implements GamePhase
 
         getTeamManager().getParticipants().forEach(p -> {
             p.takeEffects(false);
-            p.sessionPlayer().ifPresent(player -> {
+            p.onlinePlayer().ifPresent(player -> {
                 int tasksCompleted = p.getAmountOfTaskCompleted();
                 if (tasksCompleted > BingoReloaded.getPlayerStat(player, BingoStatType.RECORD_TASKS)) {
                     BingoReloaded.setPlayerStat(player, BingoStatType.RECORD_TASKS, tasksCompleted);
@@ -321,13 +322,12 @@ public class BingoGame implements GamePhase
                 .toList();
 
         List<PlayerHandle> winningPlayers = allParticipants.stream()
-                .filter(p -> p.getTeam() != null && p.getTeam().equals(winningTeam) && p.sessionPlayer().isPresent())
-                .map(p -> p.sessionPlayer().orElseThrow())
+                .filter(p -> Objects.equals(p.getTeam(), winningTeam))
+                .flatMap(p -> p.onlinePlayer().stream())
                 .toList();
 
         List<PlayerHandle> losingPlayers = allParticipants.stream()
-                .filter(p -> p.sessionPlayer().isPresent())
-                .map(p -> p.sessionPlayer().orElseThrow())
+                .flatMap(p -> p.onlinePlayer().stream())
                 .filter(handle -> !winningPlayers.contains(handle))
                 .toList();
 
@@ -357,10 +357,10 @@ public class BingoGame implements GamePhase
     public void bingo(@NotNull BingoTeam team) {
         BingoMessage.BINGO.sendToAudience(session, team.getColoredName());
         for (BingoParticipant p : getTeamManager().getParticipants()) {
-            if (p.sessionPlayer().isEmpty())
+            if (p.onlinePlayer().isEmpty())
                 continue;
 
-            PlayerHandle player = p.sessionPlayer().get();
+            PlayerHandle player = p.onlinePlayer().get();
 
             if (team.equals(p.getTeam())) {
                 BingoReloaded.incrementPlayerStat(player, BingoStatType.WINS);
@@ -407,13 +407,13 @@ public class BingoGame implements GamePhase
     }
 
     public void returnCardToPlayer(int cardSlot, BingoParticipant participant) {
-        if (participant.sessionPlayer().isEmpty() || (!(participant instanceof BingoPlayer player)))
+        if (participant.onlinePlayer().isEmpty() || (!(participant instanceof BingoPlayer player)))
             return;
 
         taskScheduler().runTask(task -> {
             session.getGameManager().getRuntime().givePlayerCardItem(player, cardSlot);
         });
-        participant.sessionPlayer().get().setGamemode(PlayerGamemode.SURVIVAL);
+        participant.onlinePlayer().get().setGamemode(PlayerGamemode.SURVIVAL);
     }
 
     public void startDeathMatch(int seconds) {
@@ -441,7 +441,7 @@ public class BingoGame implements GamePhase
             }
 
             for (BingoParticipant p : getTeamManager().getParticipants()) {
-                if (p.sessionPlayer().isEmpty())
+                if (p.isNotInSession())
                     continue;
                 p.showDeathMatchTask(itemTask);
             }
@@ -546,7 +546,7 @@ public class BingoGame implements GamePhase
         BingoReloaded.gameDisplay().update(server, scoreboard);
 
 		teamManager.getParticipants().forEach(a -> {
-			if (a.sessionPlayer().isEmpty()) {
+			if (a.isNotInSession()) {
 				return;
 			}
 
@@ -598,7 +598,7 @@ public class BingoGame implements GamePhase
     public EventResult<?> handlePlayerFallDamage(PlayerHandle player) {
 
         BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.sessionPlayer().isEmpty()) {
+        if (participant == null || participant.isNotInSession()) {
             return EventResult.IGNORE;
         }
 
@@ -615,7 +615,7 @@ public class BingoGame implements GamePhase
 
     public EventResult<EventResults.PlayerDeathResult> handlePlayerDeath(PlayerHandle player, Collection<? extends StackHandle> droppedItems) {
         BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.sessionPlayer().isEmpty())
+        if (participant == null || participant.isNotInSession())
             return new EventResult<>(false, null);
 
         boolean keepInventory = false;
@@ -650,7 +650,7 @@ public class BingoGame implements GamePhase
 
     public EventResult<EventResults.PlayerRespawnResult> handlePlayerRespawn(PlayerHandle player, boolean isBedSpawn, boolean isAnchorSpawn) {
         BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.sessionPlayer().isEmpty())
+        if (participant == null || participant.isNotInSession())
             return EventResults.playerRespawnResult(false, false, null);
 
         if (!(participant instanceof BingoPlayer bingoPlayer))
@@ -788,7 +788,7 @@ public class BingoGame implements GamePhase
         }
 
         BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.sessionPlayer().isEmpty())
+        if (participant == null || participant.isNotInSession())
             return EventResult.IGNORE;
 
         // Spectators should not be able to interact with custom items.

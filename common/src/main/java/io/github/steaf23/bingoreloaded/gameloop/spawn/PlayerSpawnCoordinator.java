@@ -56,9 +56,9 @@ public class PlayerSpawnCoordinator {
 	}
 
 	private void teleportPlayerToStart(BingoParticipant participant, GlobalPosition to, int spread) {
-		if (participant.sessionPlayer().isEmpty())
+		if (participant.onlinePlayer().isEmpty())
 			return;
-		PlayerHandle player = participant.sessionPlayer().get();
+		PlayerHandle player = participant.onlinePlayer().get();
 
 		GlobalPosition playerLocation = BlockBuilder.getRandomPosWithinRange(to, spread, spread);
 		playerLocation.moveYBlocks(5);

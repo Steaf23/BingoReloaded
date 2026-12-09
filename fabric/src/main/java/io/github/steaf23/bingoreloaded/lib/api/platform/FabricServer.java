@@ -2,6 +2,7 @@ package io.github.steaf23.bingoreloaded.lib.api.platform;
 
 import io.github.steaf23.bingoreloaded.lib.api.AdvancementHandle;
 import io.github.steaf23.bingoreloaded.lib.api.AdvancementHandleFabric;
+import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebar;
 import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebarFabric;
 import io.github.steaf23.bingoreloaded.lib.api.WorldHandle;
 import io.github.steaf23.bingoreloaded.lib.api.WorldHandleFabric;
@@ -11,7 +12,6 @@ import io.github.steaf23.bingoreloaded.lib.api.item.StackHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandleFabric;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerInfo;
-import io.github.steaf23.bingoreloaded.lib.api.ScoreboardSidebar;
 import io.github.steaf23.bingoreloaded.lib.item.ItemTemplate;
 import io.github.steaf23.bingoreloaded.util.FabricTypes;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;

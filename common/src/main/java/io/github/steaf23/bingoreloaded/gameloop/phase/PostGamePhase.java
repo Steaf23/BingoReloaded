@@ -72,7 +72,7 @@ public class PostGamePhase implements GamePhase
     @Override
     public EventResult<?> handlePlayerUseItem(PlayerHandle player, @Nullable StackHandle stack, boolean inOffhand) {
         BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player);
-        if (participant == null || participant.sessionPlayer().isEmpty())
+        if (participant == null || participant.isNotInSession())
             return EventResult.IGNORE;
 
         if (stack == null || stack.type().isAir())
