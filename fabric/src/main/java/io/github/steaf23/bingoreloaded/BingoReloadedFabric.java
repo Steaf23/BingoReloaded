@@ -47,7 +47,7 @@ import io.github.steaf23.bingoreloaded.lib.event.EventListenerFabric;
 import io.github.steaf23.bingoreloaded.lib.inventory.BasicMenu;
 import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoard;
 import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoardFabric;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
+import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.settings.PlayerKit;
 import io.github.steaf23.bingoreloaded.settings.gamemode.BingoGamemodes;
 import io.github.steaf23.bingoreloaded.util.FabricTypes;
@@ -65,6 +65,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Collection;
 import java.util.List;
@@ -210,6 +211,11 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	}
 
 	@Override
+	public void openSetupWizard(PlayerHandle player) {
+
+	}
+
+	@Override
 	public void openBingoMenu(PlayerHandle player, BingoSession session) {
 		if (BingoReloaded.isHost(player)) {
 			new AdminBingoMenu(menuBoard, session).open(player);
@@ -249,7 +255,7 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	}
 
 	@Override
-	public void openTeamTeleporter(BingoPlayer player, BingoGame game, Consumer<PlayerHandle> callback) {
+	public void openTeamTeleporter(BingoParticipant player, BingoGame game, Consumer<PlayerHandle> callback) {
 
 	}
 
@@ -259,7 +265,7 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	}
 
 	@Override
-	public void givePlayerCardItem(BingoPlayer player, int cardSlot) {
+	public void givePlayerCardItem(@NonNull BingoParticipant player, int cardSlot) {
 		if (player.sessionPlayer().isEmpty()) {
 			return;
 		}

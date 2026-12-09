@@ -29,7 +29,6 @@ import io.github.steaf23.bingoreloaded.lib.api.platform.GameContext;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformServer;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.protocol.message.MessageParser;
 import io.github.steaf23.bingoreloaded.settings.CustomKit;
 import io.github.steaf23.bingoreloaded.settings.PlayerKit;
@@ -78,12 +77,10 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 				return 0;
 			}
 
-			BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player);
-			if (participant != null) {
+			return session.teamManager.getPlayerAsParticipant(player).map(participant -> {
 				session.removeParticipant(participant);
 				return Command.SINGLE_SUCCESS;
-			}
-			return 0;
+			}).orElse(0);
 		});
 
 		this.addSessionSubAction("getcard", (source, session) -> {
@@ -92,12 +89,11 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 			}
 
 			if (session.canPlayersViewCard()) {
-				BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player);
-				if (participant instanceof BingoPlayer bingoPlayer) {
+				session.teamManager.getPlayerAsParticipant(player).ifPresent(participant -> {
 					int cardSlot = session.settingsBuilder.view().kit().getCardSlot();
 					BingoGame game = (BingoGame) session.phase();
-					game.returnCardToPlayer(cardSlot, bingoPlayer);
-				}
+					game.returnCardToPlayer(cardSlot, participant);
+				});
 				return Command.SINGLE_SUCCESS;
 			} else {
 				return 0;
@@ -122,7 +118,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 
 		this.addSessionSubAction("view", (source, session) -> {
 			if (source.user() instanceof PlayerHandle player) {
-				BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player);
+				BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player).orElse(null);
 				if (participant != null) {
 					if (session.phase() instanceof BingoGame game) {
 						if (game.getDeathMatchTask() != null && game.getDeathMatchTask().data() instanceof ItemTask itemTask) {

@@ -68,7 +68,6 @@ import io.github.steaf23.bingoreloaded.lib.inventory.MenuPacketListener;
 import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.placeholder.BingoReloadedPlaceholderExpansion;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.settings.PlayerKit;
 import io.github.steaf23.bingoreloaded.settings.gamemode.BingoGamemodes;
 import io.github.steaf23.bingoreloaded.util.bstats.Metrics;
@@ -100,6 +99,7 @@ import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapView;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.io.File;
 import java.io.IOException;
@@ -383,7 +383,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	}
 
 	@Override
-	public void openTeamTeleporter(BingoPlayer player, BingoGame game, Consumer<PlayerHandle> callback) {
+	public void openTeamTeleporter(BingoParticipant player, BingoGame game, Consumer<PlayerHandle> callback) {
 		new TeamTeleporterMenu(menuBoard, player, game, callback).open();
 	}
 
@@ -425,7 +425,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	}
 
 	@Override
-	public void givePlayerCardItem(BingoPlayer player, int cardSlot) {
+	public void givePlayerCardItem(@NonNull BingoParticipant player, int cardSlot) {
 		if (player.sessionPlayer().isEmpty()) {
 			return;
 		}

@@ -244,7 +244,7 @@ public class PregameLobby implements GamePhase
     @Override
     public void handlePlayerLeftSessionWorld(PlayerHandle player) {
         settingsDisplay.removePlayer(player);
-        session.teamManager.removeMemberFromTeam(session.teamManager.getPlayerAsParticipant(player));
+        session.teamManager.getPlayerAsParticipant(player).ifPresent(session.teamManager::removeMemberFromTeam);
     }
 
     @Override

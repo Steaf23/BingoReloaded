@@ -13,8 +13,9 @@ import io.github.steaf23.bingoreloaded.lib.api.inventory.CapacityInventoryProvid
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.data.core.DataAccessor;
 import io.github.steaf23.bingoreloaded.lib.inventory.BasicMenu;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
+import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import net.kyori.adventure.key.Key;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -53,10 +54,10 @@ public interface BingoReloadedRuntime {
 	void openTeamSelector(PlayerHandle player);
 	void openVoteMenu(PlayerHandle player, PregameLobby lobby);
 	void openLeaderboard(PlayerHandle player, LeaderboardData historyData, boolean categorizeByPresets);
-	void openTeamTeleporter(BingoPlayer player, BingoGame game, Consumer<PlayerHandle> callback);
+	void openTeamTeleporter(BingoParticipant player, BingoGame game, Consumer<PlayerHandle> callback);
 
 	void editCardDescription(PlayerHandle playerHandle, String currentName, String currentDescription, BasicMenu parentMenu, CardDescriptionEditor callback);
-	void givePlayerCardItem(BingoPlayer player, int cardSlot);
+	void givePlayerCardItem(@NotNull BingoParticipant player, int cardSlot);
 
 	TeamDisplay createTeamDisplay(BingoSession session);
 

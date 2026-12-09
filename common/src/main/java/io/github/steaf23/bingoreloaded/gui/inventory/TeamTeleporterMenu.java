@@ -12,7 +12,6 @@ import io.github.steaf23.bingoreloaded.lib.inventory.group.ScrollableItemBar;
 import io.github.steaf23.bingoreloaded.lib.inventory.group.SelectionModel;
 import io.github.steaf23.bingoreloaded.lib.item.ItemTemplate;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.util.BingoPlayerSender;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -27,13 +26,13 @@ public class TeamTeleporterMenu extends BasicMenu {
 
 	private static final ItemTemplate TO_START = new ItemTemplate(VanillaItems.COMPASS.type(), BingoReloaded.applyTitleFormat(BingoMessage.TELEPORT_TO_START.asPhrase()));
 
-	private final BingoPlayer player;
+	private final BingoParticipant player;
 	private final Consumer<PlayerHandle> optionSelected;
 	private final BingoGame game;
 
-	public TeamTeleporterMenu(MenuBoard manager, BingoPlayer player, BingoGame game, Consumer<PlayerHandle> optionSelected) {
+	public TeamTeleporterMenu(MenuBoard manager, BingoParticipant participant, BingoGame game, Consumer<PlayerHandle> optionSelected) {
 		super(manager, BingoMessage.ITEM_TEAM_TELEPORTER_NAME.asPhrase(), MenuType.DROPPER);
-		this.player = player;
+		this.player = participant;
 		this.game = game;
 		this.optionSelected = optionSelected;
 	}

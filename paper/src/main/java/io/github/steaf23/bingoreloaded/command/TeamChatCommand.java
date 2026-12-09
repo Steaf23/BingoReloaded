@@ -7,7 +7,6 @@ import io.github.steaf23.bingoreloaded.lib.api.PlayerHandlePaper;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PaperServer;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.player.team.BingoTeam;
 import io.github.steaf23.bingoreloaded.player.team.TeamManager;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -25,7 +24,7 @@ import java.util.function.Function;
 
 public class TeamChatCommand extends MappedCommand<CommandSourceStack> implements Listener {
 
-	private final List<BingoPlayer> enabledPlayers;
+	private final List<BingoParticipant> enabledPlayers;
 	private final Function<PlayerHandle, Optional<BingoSession>> sessionResolver;
 
 	public TeamChatCommand(Function<PlayerHandle, Optional<BingoSession>> sessionResolver, Settings<CommandSourceStack> mapper) {
@@ -43,22 +42,19 @@ public class TeamChatCommand extends MappedCommand<CommandSourceStack> implement
 				return 0;
 
 			TeamManager teamManager = session.teamManager;
-			BingoParticipant participant = teamManager.getPlayerAsParticipant(handle);
+			BingoParticipant participant = teamManager.getPlayerAsParticipant(handle).orElse(null);
 
-			if (!(participant instanceof BingoPlayer player))
-				return 0;
-
-			if (!teamManager.getParticipants().contains(player)) {
-				BingoMessage.NO_CHAT.sendToAudience(player, NamedTextColor.RED);
+			if (!teamManager.getParticipants().contains(participant)) {
+				BingoMessage.NO_CHAT.sendToAudience(participant, NamedTextColor.RED);
 				return 0;
 			}
 
-			if (enabledPlayers.contains(player)) {
-				enabledPlayers.remove(player);
-				BingoMessage.CHAT_OFF.sendToAudience(player, NamedTextColor.GREEN, Component.text("/btc").color(NamedTextColor.GRAY));
+			if (enabledPlayers.contains(participant)) {
+				enabledPlayers.remove(participant);
+				BingoMessage.CHAT_OFF.sendToAudience(participant, NamedTextColor.GREEN, Component.text("/btc").color(NamedTextColor.GRAY));
 			} else {
-				enabledPlayers.add(player);
-				BingoMessage.CHAT_ON.sendToAudience(player, NamedTextColor.GREEN, Component.text("/btc").color(NamedTextColor.GRAY));
+				enabledPlayers.add(participant);
+				BingoMessage.CHAT_ON.sendToAudience(participant, NamedTextColor.GREEN, Component.text("/btc").color(NamedTextColor.GRAY));
 			}
 
 			return Command.SINGLE_SUCCESS;
@@ -78,15 +74,12 @@ public class TeamChatCommand extends MappedCommand<CommandSourceStack> implement
 
 		TeamManager teamManager = session.teamManager;
 
-		BingoParticipant player = teamManager.getPlayerAsParticipant(handle);
-		if (!(player instanceof BingoPlayer) || !enabledPlayers.contains(player)) return;
-
-		BingoTeam team = player.getTeam();
-		if (team == null) return;
-
-		sendMessage(team, handle, event.message());
-
-		event.setCancelled(true);
+		teamManager.getPlayerAsParticipant(handle)
+				.filter(enabledPlayers::contains)
+				.map(BingoParticipant::getTeam).ifPresent(team -> {
+					sendMessage(team, handle, event.message());
+					event.setCancelled(true);
+				});
 	}
 
 	public void sendMessage(BingoTeam team, PlayerHandle player, Component message) {

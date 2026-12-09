@@ -187,12 +187,9 @@ public class TaskProgressTracker
     }
 
     public void handlePlayerStatIncrement(PlayerHandle player, StatisticHandle statistic, int newValue) {
-
-        BingoParticipant participant = game.getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.isNotInSession())
-            return;
-
-        statisticTracker.handleStatisticIncrement(participant, statistic, newValue, game);
+        game.getTeamManager().getPlayerAsParticipant(player)
+                .filter(BingoParticipant::inSession)
+                .ifPresent(participant -> statisticTracker.handleStatisticIncrement(participant, statistic, newValue, game));
     }
 
     private StackHandle completeItemSlot(StackHandle item, BingoParticipant participant) {
@@ -394,11 +391,9 @@ public class TaskProgressTracker
         if (!game.getSession().hasPlayer(player)) {
             return null;
         }
-        BingoParticipant participant = game.getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.getTeam() == null || participant.getTeam().outOfTheGame)
-            return null;
 
-        return participant;
+        return game.getTeamManager().getPlayerAsParticipant(player)
+                .filter(participant -> participant.getTeam() != null && !participant.getTeam().outOfTheGame).orElse(null);
     }
 
     /**

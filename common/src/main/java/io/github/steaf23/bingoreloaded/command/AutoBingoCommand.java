@@ -361,8 +361,8 @@ public class AutoBingoCommand<Source> extends MappedCommand<Source> {
 			return sendFailed("Cannot add " + playerName + " to team, player does not exist/ is not online!");
 		}
 
+		BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player).orElse(null);
 		if (teamName.equalsIgnoreCase("none")) {
-			BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player);
 			if (participant == null) {
 				return sendFailed(playerName + " did not join any teams!");
 			}
@@ -370,7 +370,7 @@ public class AutoBingoCommand<Source> extends MappedCommand<Source> {
 			session.teamManager.removeMemberFromTeam(participant);
 			return sendSuccess("Player " + playerName + " removed from all teams");
 		}
-		BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player);
+
 		if (participant == null) {
 			participant = new BingoPlayer(player, session);
 		}

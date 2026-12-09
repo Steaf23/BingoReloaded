@@ -187,7 +187,7 @@ public class BingoReloadedPlaceholderExpansion extends PlaceholderExpansion {
 		PlayerHandle onlinePlayer = server.getPlayerFromUniqueId(player.getUniqueId());
 		if (onlinePlayer != null) {
 			return gameManager.getSessionFromWorld(onlinePlayer.world())
-					.map(session -> session.teamManager.getPlayerAsParticipant(onlinePlayer))
+					.flatMap(session -> session.teamManager.getPlayerAsParticipant(onlinePlayer))
 					.map(BingoParticipant::getTeam)
 					.map(team -> placeholderFromTeam(team, getName, getColor))
 					.orElse(noTeamPlaceholder);
@@ -271,7 +271,7 @@ public class BingoReloadedPlaceholderExpansion extends PlaceholderExpansion {
 		PlayerHandle onlinePlayer = server.getPlayerFromUniqueId(player.getUniqueId());
 		if (onlinePlayer != null) {
 			return gameManager.getSessionFromWorld(onlinePlayer.world())
-					.map(session -> session.teamManager.getPlayerAsParticipant(onlinePlayer));
+					.flatMap(session -> session.teamManager.getPlayerAsParticipant(onlinePlayer));
 		}
 
 		// When a player is either not online or in the auto team, we have to get the team manually.

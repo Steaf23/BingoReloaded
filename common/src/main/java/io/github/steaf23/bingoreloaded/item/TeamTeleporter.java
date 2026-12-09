@@ -39,10 +39,7 @@ public class TeamTeleporter extends GameItem {
 
 	@Override
 	public EventResult<?> use(StackHandle stack, PlayerHandle player, BingoParticipant participant, BingoGame game, boolean fromOffhand) {
-		if (!(participant instanceof BingoPlayer bingoPlayer)) {
-			return EventResult.IGNORE;
-		}
-		game.getSession().getGameManager().getRuntime().openTeamTeleporter(bingoPlayer, game, p -> {
+		game.getSession().getGameManager().getRuntime().openTeamTeleporter(participant, game, p -> {
 			applyCooldown(stack, p, game);
 			BingoReloaded.incrementPlayerStat(player, BingoStatType.TELEPORTER_USES);
 		});

@@ -34,7 +34,6 @@ import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.lib.world.BlockBuilder;
 import io.github.steaf23.bingoreloaded.menu.BingoGameInfoMenu;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.player.EffectOptionFlags;
 import io.github.steaf23.bingoreloaded.player.PlayerRespawnManager;
 import io.github.steaf23.bingoreloaded.player.team.BingoTeam;
@@ -94,6 +93,7 @@ public class BingoGame implements GamePhase
     private boolean gameStarted;
     private final ActionBarManager actionBarManager;
     //Used to override bed spawns if they get broken to reset spawn point to game spawn point.
+    //FIXME: fix this map not getting any updates
     private final Map<UUID, GlobalPosition> playerSpawnPoints;
     private final BingoItems items;
     private final PlayerSpawnCoordinator spawnCoordinator;
@@ -407,11 +407,11 @@ public class BingoGame implements GamePhase
     }
 
     public void returnCardToPlayer(int cardSlot, BingoParticipant participant) {
-        if (participant.onlinePlayer().isEmpty() || (!(participant instanceof BingoPlayer player)))
+        if (participant.onlinePlayer().isEmpty())
             return;
 
         taskScheduler().runTask(task -> {
-            session.getGameManager().getRuntime().givePlayerCardItem(player, cardSlot);
+            session.getGameManager().getRuntime().givePlayerCardItem(participant, cardSlot);
         });
         participant.onlinePlayer().get().setGamemode(PlayerGamemode.SURVIVAL);
     }
@@ -440,11 +440,9 @@ public class BingoGame implements GamePhase
                 return;
             }
 
-            for (BingoParticipant p : getTeamManager().getParticipants()) {
-                if (p.isNotInSession())
-                    continue;
-                p.showDeathMatchTask(itemTask);
-            }
+            getTeamManager().getParticipants().stream()
+                    .filter(BingoParticipant::inSession)
+                    .forEach(p -> p.showDeathMatchTask(itemTask));
 
             playSound(BingoSound.DEATHMATCH_REVEAL.sound());
 
@@ -545,13 +543,11 @@ public class BingoGame implements GamePhase
         scoreboard.updateTeamScores();
         BingoReloaded.gameDisplay().update(server, scoreboard);
 
-		teamManager.getParticipants().forEach(a -> {
-			if (a.isNotInSession()) {
-				return;
-			}
-
-			session.getGameManager().getRuntime().getClientManager().updateCard(a.sessionPlayer().get(), a.getCard().orElse(null));
-		});
+		teamManager.getParticipants().stream()
+                .filter(BingoParticipant::inSession)
+                .forEach(other -> {
+                    session.getGameManager().getRuntime().getClientManager().updateCard(other.sessionPlayer().get(), other.getCard().orElse(null));
+                });
 
 
         participant.sessionPlayer().ifPresent(player -> {
@@ -596,13 +592,7 @@ public class BingoGame implements GamePhase
     }
 
     public EventResult<?> handlePlayerFallDamage(PlayerHandle player) {
-
-        BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.isNotInSession()) {
-            return EventResult.IGNORE;
-        }
-
-        if (!getTeamManager().getParticipants().contains(participant)) {
+        if (getTeamManager().getPlayerAsParticipant(player).flatMap(BingoParticipant::sessionPlayer).isEmpty()) {
             return EventResult.IGNORE;
         }
 
@@ -614,9 +604,9 @@ public class BingoGame implements GamePhase
     }
 
     public EventResult<EventResults.PlayerDeathResult> handlePlayerDeath(PlayerHandle player, Collection<? extends StackHandle> droppedItems) {
-        BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.isNotInSession())
+        if (getTeamManager().getPlayerAsParticipant(player).flatMap(BingoParticipant::sessionPlayer).isEmpty()) {
             return new EventResult<>(false, null);
+        }
 
         boolean keepInventory = false;
         if (settings.effects().contains(EffectOptionFlags.KEEP_INVENTORY)) {
@@ -649,24 +639,21 @@ public class BingoGame implements GamePhase
     }
 
     public EventResult<EventResults.PlayerRespawnResult> handlePlayerRespawn(PlayerHandle player, boolean isBedSpawn, boolean isAnchorSpawn) {
-        BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.isNotInSession())
-            return EventResults.playerRespawnResult(false, false, null);
-
-        if (!(participant instanceof BingoPlayer bingoPlayer))
+        BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player).filter(BingoParticipant::inSession).orElse(null);
+        if (participant == null)
             return EventResults.playerRespawnResult(false, false, null);
 
         if (!settings.effects().contains(EffectOptionFlags.KEEP_INVENTORY)) {
-            returnCardToPlayer(settings.kit().getCardSlot(), bingoPlayer);
-            bingoPlayer.giveKit(settings.kit());
-            bingoPlayer.giveEffects(settings.effects(), 0);
+            returnCardToPlayer(settings.kit().getCardSlot(), participant);
+            participant.giveKit(settings.kit());
+            participant.giveEffects(settings.effects(), 0);
         } else {
-            bingoPlayer.giveEffects(settings.effects(), 0);
+            participant.giveEffects(settings.effects(), 0);
         }
 
         boolean correctRespawnPoint = !isBedSpawn && !isAnchorSpawn && player.respawnPoint() == null;
-        if (correctRespawnPoint && playerSpawnPoints.containsKey(bingoPlayer.getId())) {
-            GlobalPosition newSpawnLocation = playerSpawnPoints.get(bingoPlayer.getId());
+        if (correctRespawnPoint && playerSpawnPoints.containsKey(participant.getId())) {
+            GlobalPosition newSpawnLocation = playerSpawnPoints.get(participant.getId());
             player.setRespawnPoint(newSpawnLocation, true);
             return EventResults.playerRespawnResult(false, true, newSpawnLocation);
         } else {
@@ -721,9 +708,9 @@ public class BingoGame implements GamePhase
         if (gameStarted)
             return EventResult.IGNORE;
 
-        BingoParticipant participant = teamManager.getPlayerAsParticipant(player);
-        if (participant == null)
+        if (getTeamManager().getPlayerAsParticipant(player).flatMap(BingoParticipant::sessionPlayer).isEmpty()) {
             return EventResult.IGNORE;
+        }
 
         return EventResult.CONSUME;
     }
@@ -787,8 +774,8 @@ public class BingoGame implements GamePhase
             justUsedMainHand = false;
         }
 
-        BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player);
-        if (participant == null || participant.isNotInSession())
+        BingoParticipant participant = getTeamManager().getPlayerAsParticipant(player).filter(BingoParticipant::inSession).orElse(null);
+        if (participant == null)
             return EventResult.IGNORE;
 
         // Spectators should not be able to interact with custom items.
@@ -850,20 +837,14 @@ public class BingoGame implements GamePhase
     // Take care of player effects =======================
     @Override
     public void handlePlayerJoinedSessionWorld(PlayerHandle player) {
-        BingoParticipant participant = teamManager.getPlayerAsParticipant(player);
-        if (!(participant instanceof BingoPlayer bingoPlayer))
-            return;
-
-        bingoPlayer.giveEffects(settings.effects(), config.getOptionValue(BingoOptions.GRACE_PERIOD));
+        teamManager.getPlayerAsParticipant(player).ifPresent(part ->
+                part.giveEffects(settings.effects(), config.getOptionValue(BingoOptions.GRACE_PERIOD)));
     }
 
     @Override
     public void handlePlayerLeftSessionWorld(PlayerHandle player) {
-        BingoParticipant participant = teamManager.getPlayerAsParticipant(player);
-        if (!(participant instanceof BingoPlayer bingoPlayer))
-            return;
-
-        bingoPlayer.takeEffects(false);
+        teamManager.getPlayerAsParticipant(player).ifPresent(part ->
+                part.takeEffects(false));
     }
 
     @Override
@@ -873,18 +854,12 @@ public class BingoGame implements GamePhase
 
     @Override
     public void handleParticipantJoinedTeam(BingoEvents.TeamParticipantEvent event) {
-        if (!(event.participant() instanceof BingoPlayer player))
-            return;
-
-        player.giveEffects(settings.effects(), config.getOptionValue(BingoOptions.GRACE_PERIOD));
+        event.participant().giveEffects(settings.effects(), config.getOptionValue(BingoOptions.GRACE_PERIOD));
     }
 
     @Override
     public void handleParticipantLeftTeam(BingoEvents.TeamParticipantEvent event) {
-        if (!(event.participant() instanceof BingoPlayer player))
-            return;
-
-        player.takeEffects(false);
+        event.participant().takeEffects(false);
     }
 
 	@Override

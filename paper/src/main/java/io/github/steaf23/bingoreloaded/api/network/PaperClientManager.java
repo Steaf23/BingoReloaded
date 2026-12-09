@@ -75,7 +75,7 @@ public class PaperClientManager implements BingoClientManager {
 			PlayerHandle handle = new PlayerHandlePaper(bingo.getGameManager().getServer(), player);
 			Optional<BingoParticipant> participant = bingo.getGameManager()
 					.getSessionOfPlayer(handle)
-					.map(session -> session.teamManager.getPlayerAsParticipant(handle));
+					.flatMap(session -> session.teamManager.getPlayerAsParticipant(handle));
 			if (participant.isEmpty()) {
 				return;
 			}

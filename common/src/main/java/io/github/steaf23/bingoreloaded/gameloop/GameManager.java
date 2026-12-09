@@ -33,7 +33,6 @@ import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.lib.util.DebugLogger;
 import io.github.steaf23.bingoreloaded.lib.world.BlockBuilder;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.protocol.message.MessageParser;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -310,9 +309,21 @@ public class GameManager {
 	public Optional<BingoSession> getSessionOfPlayer(PlayerHandle player) {
 		for (String sessionName : sessions.keySet()) {
 			BingoSession session = sessions.get(sessionName);
-			BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player);
-			if (participant != null) {
+			Optional<BingoParticipant> participant = session.teamManager.getPlayerAsParticipant(player);
+			if (participant.isPresent()) {
 				return Optional.of(session);
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	public Optional<BingoParticipant> playerAsParticipant(PlayerHandle player) {
+		for (String sessionName : sessions.keySet()) {
+			BingoSession session = sessions.get(sessionName);
+			Optional<BingoParticipant> participant = session.teamManager.getPlayerAsParticipant(player);
+			if (participant.isPresent()) {
+				return participant;
 			}
 		}
 
@@ -417,20 +428,12 @@ public class GameManager {
                 playerData.savePlayer(serializablePlayer, false);
 			}
 
-			// If the player was already playing in another session, remove them from that game first
-			getSessionOfPlayer(player).ifPresent(previousSession -> {
-				if (previousSession == targetSession) {
-					return;
-				}
-				BingoParticipant participant = previousSession.teamManager.getPlayerAsParticipant(player);
-				if (participant != null) {
+			playerAsParticipant(player).ifPresent(participant -> {
+				var previousSession = participant.getSession();
+				if (previousSession != targetSession) {
 					previousSession.removeParticipant(participant);
-				} else {
-					// Maybe we can cheat it by creating a new team and then seeing if the player can be removed from automatic players...
-					BingoPlayer playerProxy = new BingoPlayer(player, previousSession);
-					previousSession.removeParticipant(playerProxy);
+					DebugLogger.addLog("Player teleported from one session to a different one(must be source session?) !");
 				}
-				DebugLogger.addLog("Player teleported from one session to a different one(must be source session?) !");
 			});
 
 			// set spawn point of player in session world

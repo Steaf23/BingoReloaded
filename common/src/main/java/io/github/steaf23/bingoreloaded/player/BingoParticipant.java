@@ -28,8 +28,8 @@ public interface BingoParticipant extends ForwardingAudience.Single {
 	Optional<PlayerHandle> sessionPlayer();
 	Optional<PlayerHandle> onlinePlayer();
 
-	default boolean isNotInSession() {
-		return sessionPlayer().isEmpty();
+	default boolean inSession() {
+		return sessionPlayer().isPresent();
 	}
 
 	default boolean isOffline() {

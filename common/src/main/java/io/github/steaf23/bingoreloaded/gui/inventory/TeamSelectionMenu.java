@@ -78,28 +78,8 @@ public class TeamSelectionMenu extends PaginatedDataMenu<String>
         ItemTemplate leaveItem = new ItemTemplate(VanillaItems.TNT.type(), BingoMessage.OPTIONS_LEAVE.asPhrase().color(NamedTextColor.AQUA).decorate(TextDecoration.BOLD, TextDecoration.ITALIC))
                 .setGlowing(true).setCompareKey("item_leave");
 
-        addAction(autoItem.setSlot(0, 0), args -> {
-            PlayerHandle p = args.player();
-            BingoParticipant participant = teamManager.getPlayerAsParticipant(p);
-            if (participant == null)
-            {
-                participant = new BingoPlayer(p, session);
-            }
-
-            teamManager.addMemberToTeam(participant, "auto");
-            reopen(p);
-        });
-        addAction(leaveItem.setSlot(1, 0), args -> {
-            PlayerHandle p = args.player();
-            BingoParticipant participant = teamManager.getPlayerAsParticipant(p);
-            if (participant == null)
-            {
-                participant = new BingoPlayer(p, session);
-            }
-
-            teamManager.removeMemberFromTeam(participant);
-            reopen(p);
-        });
+        addAction(autoItem.setSlot(0, 0), args -> addToTeam(args, "auto"));
+        addAction(leaveItem.setSlot(1, 0), this::removeFromTeam);
 
         allTeamsCache = teamManager.getJoinableTeams();
         cachedPlayer = player;
@@ -108,15 +88,23 @@ public class TeamSelectionMenu extends PaginatedDataMenu<String>
 
     @Override
     public void onOptionClickedDelegate(MenuAction.ActionArguments args, String clickedTeam) {
-        PlayerHandle player = args.player();
-        BingoParticipant participant = teamManager.getPlayerAsParticipant(player);
-        if (participant == null)
-        {
-            participant = new BingoPlayer(player, session);
-        }
+        addToTeam(args, clickedTeam);
+    }
 
-        teamManager.addMemberToTeam(participant, clickedTeam);
+    private void addToTeam(MenuAction.ActionArguments args, String team) {
+        PlayerHandle player = args.player();
+        BingoParticipant participant = teamManager.getPlayerAsParticipant(player)
+                .orElse(new BingoPlayer(player, session));
+        teamManager.addMemberToTeam(participant, team);
         reopen(player);
+    }
+
+    private void removeFromTeam(MenuAction.ActionArguments args) {
+        PlayerHandle p = args.player();
+        BingoParticipant participant = teamManager.getPlayerAsParticipant(p)
+                .orElse(new BingoPlayer(p, session));
+        teamManager.removeMemberFromTeam(participant);
+        reopen(p);
     }
 
     @Override

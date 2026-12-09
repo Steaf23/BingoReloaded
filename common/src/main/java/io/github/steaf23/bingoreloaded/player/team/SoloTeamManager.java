@@ -157,7 +157,7 @@ public class SoloTeamManager implements TeamManager
     public void handlePlayerJoinedSessionWorld(PlayerHandle player) {
         ConsoleMessenger.log(player.displayName().append(Component.text(" joined world")).color(NamedTextColor.GOLD), session.getOverworld().key().asString());
 
-        BingoParticipant participant = getPlayerAsParticipant(player);
+        BingoParticipant participant = getPlayerAsParticipant(player).orElse(null);
         if (participant != null) {
             if (!session.isRunning()) {
                 return;

@@ -532,10 +532,9 @@ public class BingoSession implements ForwardingAudience
 
             if (phase instanceof PostGamePhase) {
                 p.clearInventory();
-                BingoParticipant participant = teamManager.getPlayerAsParticipant(p);
-                if (participant instanceof BingoPlayer player) {
-                    gameManager.getRuntime().givePlayerCardItem(player, settingsBuilder.view().kit().getCardSlot());
-                }
+                teamManager.getPlayerAsParticipant(p)
+                        .ifPresent(participant ->
+                                gameManager.getRuntime().givePlayerCardItem(participant, settingsBuilder.view().kit().getCardSlot()));
             }
         });
     }

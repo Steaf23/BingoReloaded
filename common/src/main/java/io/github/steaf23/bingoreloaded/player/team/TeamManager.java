@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public interface TeamManager
@@ -34,16 +35,15 @@ public interface TeamManager
     /**
      * Attempts to retrieve the given player as a BingoParticipant.
      * Player does not have to be in the correct session world for this to work.
-     * If this player is not yet participating, null will be returned instead
+     * If this player is not yet participating, an empty optional will be returned instead
      */
-    @Nullable
-    default BingoParticipant getPlayerAsParticipant(@NotNull PlayerHandle player) {
+    default Optional<BingoParticipant> getPlayerAsParticipant(@NotNull PlayerHandle player) {
         for (BingoParticipant participant : getParticipants()) {
             if (participant.getId().equals(player.uniqueId())) {
-                return participant;
+                return Optional.of(participant);
             }
         }
-        return null;
+        return Optional.empty();
     }
 
     default int getTeamCount() {
