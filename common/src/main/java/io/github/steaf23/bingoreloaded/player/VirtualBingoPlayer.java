@@ -39,8 +39,8 @@ public class VirtualBingoPlayer implements BingoParticipant
     }
 
     @Override
-    public @NotNull BingoTeam getTeam() {
-        return team;
+    public Optional<BingoTeam> getTeam() {
+        return Optional.ofNullable(team);
     }
 
     @Override

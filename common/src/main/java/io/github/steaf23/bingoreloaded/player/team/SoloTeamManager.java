@@ -98,7 +98,7 @@ public class SoloTeamManager implements TeamManager
         team.addMember(participant);
         teams.addTeam(team);
 
-        BingoMessage.JOIN.sendToAudience(participant, NamedTextColor.GREEN, participant.getTeam().getColoredName());
+        BingoMessage.JOIN.sendToAudience(participant, NamedTextColor.GREEN, team.getColoredName());
 
         session.onParticipantJoinedTeam(new BingoEvents.TeamParticipantEvent(session, participant, team, false));
     }
@@ -162,7 +162,9 @@ public class SoloTeamManager implements TeamManager
             if (!session.isRunning()) {
                 return;
             }
-            BingoMessage.JOIN.sendToAudience(participant, NamedTextColor.GREEN, participant.getTeam().getColoredName());
+            participant.getTeam().ifPresent(team -> {
+                BingoMessage.JOIN.sendToAudience(participant, NamedTextColor.GREEN, team.getColoredName());
+            });
             return;
         }
 

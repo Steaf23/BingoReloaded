@@ -13,7 +13,6 @@ import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformTaskScheduler;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.data.core.tag.TagDataStorage;
 import io.github.steaf23.bingoreloaded.lib.util.ComponentUtils;
-import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.player.team.BingoTeam;
 import io.github.steaf23.bingoreloaded.settings.PlayerKit;
 import io.github.steaf23.bingoreloaded.tasks.data.ItemTask;
@@ -92,7 +91,10 @@ public class BingoPlayer implements BingoParticipant
     }
 
     private void giveKitToPlayer(PlayerHandle player, PlayerKit kit) {
-        var items = kit.getItems(getTeam());
+        var items = kit.getItems(getTeam()
+                .map(BingoTeam::getColor)
+                .orElse(NamedTextColor.WHITE));
+
         player.closeInventory();
         player.clearInventory();
         InventoryTemplate inv = player.inventory();
@@ -162,12 +164,7 @@ public class BingoPlayer implements BingoParticipant
 
     @Override
     public void showCard(ItemTask deathMatchTask) {
-        BingoTeam playerTeam = getTeam();
-        if (playerTeam == null) {
-            ConsoleMessenger.bug("Invalid team for player " + playerName + "!", this);
-            return;
-        }
-        Optional<TaskCard> card = playerTeam.getCard();
+        Optional<TaskCard> card = getTeam().flatMap(BingoTeam::getCard);
 
         sessionPlayer().ifPresent(player -> {
             if (deathMatchTask != null) {
@@ -191,8 +188,8 @@ public class BingoPlayer implements BingoParticipant
     }
 
     @Override
-    public @Nullable BingoTeam getTeam() {
-        return team;
+    public Optional<BingoTeam> getTeam() {
+        return Optional.ofNullable(team);
     }
 
     @Override

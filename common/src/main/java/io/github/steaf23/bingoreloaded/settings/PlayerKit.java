@@ -8,10 +8,10 @@ import io.github.steaf23.bingoreloaded.lib.api.item.VanillaItems;
 import io.github.steaf23.bingoreloaded.lib.item.ItemTemplate;
 import io.github.steaf23.bingoreloaded.lib.item.SerializableItem;
 import io.github.steaf23.bingoreloaded.player.EffectOptionFlags;
-import io.github.steaf23.bingoreloaded.player.team.BingoTeam;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.jetbrains.annotations.Nullable;
 
@@ -110,7 +110,7 @@ public enum PlayerKit
         return displayName;
     }
 
-    public List<SerializableItem> getItems(BingoTeam team)
+    public List<SerializableItem> getItems(TextColor teamColor)
     {
         List<SerializableItem> items = switch (this)
         {
@@ -125,7 +125,7 @@ public enum PlayerKit
         };
 
         return items.stream()
-            .map(item -> new SerializableItem(item.slot(), PlatformResolver.getItemStacker().colorItemStack(item.stack(), team.getColor())))
+            .map(item -> new SerializableItem(item.slot(), PlatformResolver.getItemStacker().colorItemStack(item.stack(), teamColor)))
             .toList();
     }
 

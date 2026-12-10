@@ -188,7 +188,7 @@ public class BingoReloadedPlaceholderExpansion extends PlaceholderExpansion {
 		if (onlinePlayer != null) {
 			return gameManager.getSessionFromWorld(onlinePlayer.world())
 					.flatMap(session -> session.teamManager.getPlayerAsParticipant(onlinePlayer))
-					.map(BingoParticipant::getTeam)
+					.flatMap(BingoParticipant::getTeam)
 					.map(team -> placeholderFromTeam(team, getName, getColor))
 					.orElse(noTeamPlaceholder);
 		}
@@ -198,8 +198,8 @@ public class BingoReloadedPlaceholderExpansion extends PlaceholderExpansion {
 			BingoSession session = gameManager.getSession(sessionName).orElseThrow();
 
 			for (BingoParticipant participant : session.teamManager.getParticipants()) {
-				if (participant.getId().equals(player.getUniqueId()) && participant.getTeam() != null) {
-					return placeholderFromTeam(participant.getTeam(), getName, getColor);
+				if (participant.getId().equals(player.getUniqueId()) && participant.getTeam().isPresent()) {
+					return placeholderFromTeam(participant.getTeam().get(), getName, getColor);
 				}
 			}
 		}
@@ -256,7 +256,7 @@ public class BingoReloadedPlaceholderExpansion extends PlaceholderExpansion {
 			BingoSession session = gameManager.getSession(sessionName).orElseThrow();
 
 			for (BingoParticipant participant : session.teamManager.getParticipants()) {
-				if (participant.getId().equals(player.getUniqueId()) && participant.getTeam() != null) {
+				if (participant.getId().equals(player.getUniqueId()) && participant.getTeam().isPresent()) {
 					return Optional.of(session);
 				}
 			}
@@ -279,7 +279,7 @@ public class BingoReloadedPlaceholderExpansion extends PlaceholderExpansion {
 			BingoSession session = gameManager.getSession(sessionName).orElseThrow();
 
 			for (BingoParticipant participant : session.teamManager.getParticipants()) {
-				if (participant.getId().equals(player.getUniqueId()) && participant.getTeam() != null) {
+				if (participant.getId().equals(player.getUniqueId()) && participant.getTeam().isPresent()) {
 					return Optional.of(participant);
 				}
 			}
@@ -288,7 +288,7 @@ public class BingoReloadedPlaceholderExpansion extends PlaceholderExpansion {
 	}
 
 	private Optional<BingoTeam> getPlayerTeam(OfflinePlayer player) {
-		return getParticipant(player).map(BingoParticipant::getTeam);
+		return getParticipant(player).flatMap(BingoParticipant::getTeam);
 	}
 
 	private Optional<BingoSettings> getSettings(OfflinePlayer player) {

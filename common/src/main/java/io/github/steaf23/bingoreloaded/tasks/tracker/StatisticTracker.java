@@ -4,7 +4,6 @@ import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
 import io.github.steaf23.bingoreloaded.lib.api.statistics.StatisticHandle;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.player.BingoPlayer;
-import io.github.steaf23.bingoreloaded.player.team.BingoTeam;
 import io.github.steaf23.bingoreloaded.tasks.data.StatisticTask;
 import org.jetbrains.annotations.NotNull;
 
@@ -53,9 +52,9 @@ public class StatisticTracker {
 	}
 
 	public void handleStatisticIncrement(@NotNull BingoParticipant player, StatisticHandle statistic, int newValue, final BingoGame game) {
-		BingoTeam team = player.getTeam();
-		if (team == null)
+		if (player.getTeam().isEmpty()) {
 			return;
+		}
 
 		List<StatisticProgress> matchingStatistic = statistics.stream().filter(progress ->
 				progress.getParticipant().equals(player) && progress.getStatistic().equals(statistic)).toList();

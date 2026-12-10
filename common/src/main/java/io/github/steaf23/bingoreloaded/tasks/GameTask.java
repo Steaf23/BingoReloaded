@@ -124,7 +124,7 @@ public class GameTask
 
             Component[] desc = BingoMessage.COMPLETED_LORE.asMultiline(NamedTextColor.DARK_PURPLE,
                     completedBy.getDisplayName()
-                            .color(completedBy.getTeam().getColor())
+                            .color(completedBy.getTeam().map(BingoTeam::getColor).orElse(NamedTextColor.WHITE))
                             .decorate(TextDecoration.BOLD)
                             .decorate(TextDecoration.ITALIC),
                     Component.text(timeString)
@@ -171,7 +171,7 @@ public class GameTask
         if (isCompleted() || isVoided())
             return false;
 
-        completedByTeam = participant.getTeam();
+        completedByTeam = participant.getTeam().orElse(null);
         completedBy = participant;
         completedAt = gameTime;
         return true;

@@ -172,12 +172,13 @@ public class BasicTeamManager implements TeamManager {
     public boolean removeMemberFromTeam(@Nullable BingoParticipant player, boolean clearEmptyTeams) {
         if (player == null) return false;
 
-        BingoTeam team = player.getTeam();
-        if (getParticipants().contains(player)) {
+        BingoTeam team = player.getTeam().orElse(null);
+        if (getParticipants().contains(player) && team != null) {
             team.removeMember(player);
         } else {
             return false;
         }
+
         if (clearEmptyTeams) {
             activeTeams.removeEmptyTeams("auto");
         }
@@ -321,7 +322,7 @@ public class BasicTeamManager implements TeamManager {
 
         if (changeTeams && !session.isRunning()) {
             getParticipants().forEach(p -> {
-                if (!autoTeam.equals(p.getTeam())) {
+                if (!autoTeam.equals(p.getTeam().orElse(null))) {
                     BingoMessage.TEAM_SIZE_CHANGED.sendToAudience(session, NamedTextColor.RED);
                 }
                 addMemberToTeam(p, "auto");
@@ -343,7 +344,9 @@ public class BasicTeamManager implements TeamManager {
             if (!session.isRunning()) {
                 return;
             }
-            BingoMessage.JOIN.sendToAudience(participant, NamedTextColor.GREEN, participant.getTeam().getColoredName());
+            participant.getTeam().ifPresent(team -> {
+                BingoMessage.JOIN.sendToAudience(participant, NamedTextColor.GREEN, team.getColoredName());
+            });
             return;
         }
 

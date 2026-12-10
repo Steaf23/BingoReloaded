@@ -18,7 +18,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -47,14 +46,14 @@ public class TeamTeleporterMenu extends BasicMenu {
 			optionSelected.accept(args.player());
 		});
 
-		if (player.getTeam() == null) {
+		if (player.getTeam().isEmpty()) {
 			return;
 		}
 
-		List<PlayerHandle> members = new ArrayList<>(player.getTeam().getMembers()).stream()
+		List<PlayerHandle> members = player.getTeam().stream()
+				.flatMap(team -> team.getMembers().stream())
 				.filter(p -> !p.equals(player))
-				.map(BingoParticipant::sessionPlayer)
-				.flatMap(Optional::stream)
+				.flatMap(p -> p.sessionPlayer().stream())
 				.toList();
 
 		// special case for duos to make the GUI more centered

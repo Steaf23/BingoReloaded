@@ -460,7 +460,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	}
 
 	private ItemStack createCardItemForPlayer(BingoParticipant player) {
-		if (player.sessionPlayer().isEmpty() || player.getCard().isEmpty() && player.getTeam() != null) {
+		if (player.sessionPlayer().isEmpty() || player.getCard().isEmpty() || player.getTeam().isEmpty()) {
 			return ((StackHandlePaper)PlayerKit.CARD_ITEM.buildItem(server)).handle();
 		}
 
@@ -480,7 +480,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 					view.removeRenderer(renderer);
 				}
 
-				view.addRenderer(new BingoCardMapRenderer(resources, player.getCard().get(), player.getTeam()));
+				view.addRenderer(new BingoCardMapRenderer(resources, player.getCard().get(), player.getTeam().get()));
 				meta.setMapView(view);
 			} else {
 				ConsoleMessenger.bug("No valid map item found to render texture to.", this);

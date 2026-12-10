@@ -70,7 +70,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -197,7 +196,7 @@ public class BingoGame implements GamePhase
                 HoverEvent.showText(hoverMessage),
                 Component.empty()), session);
 
-        session.world().getPlayers().stream().filter(p -> getTeamManager().getPlayerAsParticipant(p) == null)
+        session.world().getPlayers().stream().filter(p -> getTeamManager().getPlayerAsParticipant(p).isEmpty())
                 .forEach(spectator -> spectator.setGamemode(PlayerGamemode.SPECTATOR));
 
         getTeamManager().getParticipants().forEach(p ->
@@ -317,16 +316,11 @@ public class BingoGame implements GamePhase
             });
         }
 
-		List<BingoParticipant> allParticipants = session.teamManager.getParticipants().stream()
-                .filter( p -> p.getTeam() != null)
-                .toList();
-
-        List<PlayerHandle> winningPlayers = allParticipants.stream()
-                .filter(p -> Objects.equals(p.getTeam(), winningTeam))
+        List<PlayerHandle> winningPlayers = winningTeam == null ? List.of() : winningTeam.getMembers().stream()
                 .flatMap(p -> p.onlinePlayer().stream())
                 .toList();
 
-        List<PlayerHandle> losingPlayers = allParticipants.stream()
+        List<PlayerHandle> losingPlayers = session.teamManager.getParticipants().stream()
                 .flatMap(p -> p.onlinePlayer().stream())
                 .filter(handle -> !winningPlayers.contains(handle))
                 .toList();
@@ -362,7 +356,7 @@ public class BingoGame implements GamePhase
 
             PlayerHandle player = p.onlinePlayer().get();
 
-            if (team.equals(p.getTeam())) {
+            if (team.equals(p.getTeam().orElse(null))) {
                 BingoReloaded.incrementPlayerStat(player, BingoStatType.WINS);
             } else {
                 BingoReloaded.incrementPlayerStat(player, BingoStatType.LOSSES);

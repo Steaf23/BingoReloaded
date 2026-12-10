@@ -10,7 +10,6 @@ import io.github.steaf23.bingoreloaded.lib.event.EventResult;
 import io.github.steaf23.bingoreloaded.lib.item.ItemTemplate;
 import io.github.steaf23.bingoreloaded.lib.util.BlockColor;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.team.BingoTeam;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -37,21 +36,18 @@ public class TeamPouch extends GameItem {
 			return def;
 		}
 
-		BingoTeam team = participant.getTeam();
-		if (team == null) {
-			return def;
-		}
-
-		return def.setItemType(team.getDyeColor().bundle);
+		return participant.getTeam()
+				.map(team -> def.setItemType(team.getDyeColor().bundle))
+				.orElse(def);
 	}
 
 	@Override
 	public EventResult<?> use(StackHandle stack, PlayerHandle player, BingoParticipant participant, BingoGame game, boolean fromOffhand) {
-		if (participant.getTeam() == null) {
+		if (participant.getTeam().isEmpty()) {
 			return EventResult.IGNORE;
 		}
 
-		player.tryOpenInventory(participant.getTeam().storage());
+		player.tryOpenInventory(participant.getTeam().get().storage());
 		BingoReloaded.incrementPlayerStat(player, BingoStatType.POUCH_USES);
 		return EventResult.CONSUME;
 	}

@@ -193,11 +193,7 @@ public class TaskProgressTracker
     }
 
     private StackHandle completeItemSlot(StackHandle item, BingoParticipant participant) {
-        if (participant == null || participant.getTeam() == null) {
-            return item;
-        }
-
-        if (participant.getTeam().outOfTheGame) {
+        if (participant.getTeam().filter(team -> !team.outOfTheGame).isEmpty()) {
             return item;
         }
 
@@ -370,7 +366,7 @@ public class TaskProgressTracker
         if (!task.complete(player, game.getGameTimePassed()))
             return false;
 
-        if (player.getTeam() == null) {
+        if (player.getTeam().isEmpty()) {
             ConsoleMessenger.bug("Player " + player.getName() + " is not in a valid team!", this);
         }
         player.getCard().ifPresent(card ->
@@ -393,7 +389,8 @@ public class TaskProgressTracker
         }
 
         return game.getTeamManager().getPlayerAsParticipant(player)
-                .filter(participant -> participant.getTeam() != null && !participant.getTeam().outOfTheGame).orElse(null);
+                .filter(participant -> participant.getTeam().filter(team -> !team.outOfTheGame).isPresent())
+                .orElse(null);
     }
 
     /**

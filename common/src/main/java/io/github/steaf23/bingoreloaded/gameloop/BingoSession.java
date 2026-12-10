@@ -190,7 +190,7 @@ public class BingoSession implements ForwardingAudience
         getOverworld().players().forEach(p -> {
 			getGameManager().getRuntime().getClientManager().updateCard(p, null);
 
-            if (teamManager.getPlayerAsParticipant(p) == null) {
+            if (teamManager.getPlayerAsParticipant(p).isEmpty()) {
                 teamManager.addMemberToTeam(new BingoPlayer(p, this), "auto");
             }
         });

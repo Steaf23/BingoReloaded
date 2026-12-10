@@ -76,7 +76,8 @@ public class TeamChatCommand extends MappedCommand<CommandSourceStack> implement
 
 		teamManager.getPlayerAsParticipant(handle)
 				.filter(enabledPlayers::contains)
-				.map(BingoParticipant::getTeam).ifPresent(team -> {
+				.flatMap(BingoParticipant::getTeam)
+				.ifPresent(team -> {
 					sendMessage(team, handle, event.message());
 					event.setCancelled(true);
 				});

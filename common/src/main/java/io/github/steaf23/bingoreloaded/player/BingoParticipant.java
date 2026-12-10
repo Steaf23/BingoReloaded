@@ -18,8 +18,7 @@ public interface BingoParticipant extends ForwardingAudience.Single {
 
 	BingoSession getSession();
 
-	@Nullable
-	BingoTeam getTeam();
+	Optional<BingoTeam> getTeam();
 
 	void setTeam(@Nullable BingoTeam team);
 
@@ -47,19 +46,13 @@ public interface BingoParticipant extends ForwardingAudience.Single {
 	boolean alwaysActive();
 
 	default int getAmountOfTaskCompleted() {
-		if (getTeam() == null) {
-			return 0;
-		}
-
-		Optional<TaskCard> card = getTeam().getCard();
-		return card.map(taskCard -> taskCard.getCompleteCount(this)).orElse(0);
+		return getTeam().flatMap(BingoTeam::getCard)
+				.map(taskCard -> taskCard.getCompleteCount(this))
+				.orElse(0);
 	}
 
 	default Optional<TaskCard> getCard() {
-		if (getTeam() == null) {
-			return Optional.empty();
-		}
-		return getTeam().getCard();
+		return getTeam().flatMap(BingoTeam::getCard);
 	}
 
 	void giveEffects(EnumSet<EffectOptionFlags> effects, int gracePeriod);
