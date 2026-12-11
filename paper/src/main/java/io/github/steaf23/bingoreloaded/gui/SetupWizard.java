@@ -1,9 +1,11 @@
 package io.github.steaf23.bingoreloaded.gui;
 
+import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
 import io.github.steaf23.bingoreloaded.data.config.GameSetup;
 import io.github.steaf23.bingoreloaded.gameloop.GameManager;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
+import io.github.steaf23.bingoreloaded.protocol.message.MessageParser;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -14,71 +16,149 @@ import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SetupWizard {
 
 	private final GameManager manager;
+	private final Map<Key, SetupPage> pages = new HashMap<>();
 
 	public SetupWizard(GameManager manager) {
 		this.manager = manager;
 	}
 
-	public record SetupPage(Step step, Component yesText, Component noText, List<Component> body,
-	                        List<DialogInput> inputs) {
+	public record SetupPage(
+			Component leftText,
+			Component rightText,
+			Component leftTooltip,
+			Component rightTooltip,
+			List<Component> body,
+			List<DialogInput> inputs,
+			boolean addSecondButton
+	) {
+		public static Builder builder() {
+			return new Builder();
+		}
 
-		public SetupPage(Step step, Component yesText, Component noText, List<Component> body) {
-			this(step, yesText, noText, body, List.of());
+		public static class Builder {
+			private Component leftText = Component.text("Yes");
+			private Component rightText = Component.text("No");
+			private Component leftTooltip = Component.empty();
+			private Component rightTooltip = Component.empty();
+			private List<Component> body = List.of();
+			private List<DialogInput> inputs = List.of();
+			private boolean addSecondButton = false;
+
+			public Builder leftText(Component text, Component tooltip) {
+				this.leftText = text;
+				this.leftTooltip = tooltip;
+				return this;
+			}
+
+			public Builder rightText(Component text, Component tooltip) {
+				this.rightText = text;
+				this.rightTooltip = tooltip;
+				this.addSecondButton = true;
+				return this;
+			}
+
+			public Builder body(List<Component> body) {
+				this.body = body;
+				return this;
+			}
+
+			public Builder addBody(Component component) {
+				this.body = new ArrayList<>(this.body);
+				this.body.add(component);
+				return this;
+			}
+
+			public Builder inputs(List<DialogInput> inputs) {
+				this.inputs = inputs;
+				return this;
+			}
+
+			public Builder addInput(DialogInput input) {
+				this.inputs = new ArrayList<>(this.inputs);
+				this.inputs.add(input);
+				return this;
+			}
+
+			public Builder addSecondButton(boolean addSecondButton) {
+				this.addSecondButton = addSecondButton;
+				return this;
+			}
+
+			public SetupPage build() {
+				return new SetupPage(
+						leftText,
+						rightText,
+						leftTooltip,
+						rightTooltip,
+						body,
+						inputs,
+						addSecondButton
+				);
+			}
 		}
 	}
 
-	public enum Step {
-		EXCLUSIVE,
-		MULTIPLE_GAMES,
-		PHYSICAL_LOBBY,
-		EXISTING_WORLD,
-		FINISHED,
-		WORLD_NAME,
-		;
-	}
+	private static final SetupPage START_PAGE = SetupPage.builder()
+			.leftText(Component.text("Let's Start"), Component.empty())
+			.body(List.of(
+					Component.text("Let's set up ").append(BingoMessage.MESSAGE_PREFIX.asPhrase()).append(Component.text("\nYou are seeing this screen because this server installed or updated to at least Bingo Reloaded v3.7.0 and you are a bingo admin.")),
+					MessageParser.MINI_BUILDER.deserialize("<gray><italic>Everything you choose here will only be used to set up the config internally. You can run <red>/bingo setup</red> or edit the options directly inside <red>config.yml</red> found in the plugin folder.</italic></gray>")
+			))
+			.build();
 
-	private static final SetupPage START_PAGE = new SetupPage(
-			Step.EXCLUSIVE,
-			Component.text(""),
-			Component.text(""),
-			List.of(
-					Component.text("Let's set up Bingo Reloaded! \nYou are seeing this screen because this server installed or updated to at least BingoReloaded v3.7.0 and are a bingo admin."),
-					Component.text("--------------------------------------------"),
-					Component.text("Is this server only used for Bingo?")));
+	private static final SetupPage EXCLUSIVE = SetupPage.builder()
+			.body(List.of(
+					Component.text("Will this server only be used to play Bingo (no SMP or other minigames)?")
+			))
+			.addSecondButton(true)
+			.build();
 
-	private static final SetupPage MULTIPLE_GAMES_PAGE = new SetupPage(
-			Step.MULTIPLE_GAMES,
-			Component.text(""),
-			Component.text(""),
-			List.of(Component.text("Do you want to the server to be able to play multiple games of Bingo at the same time?")));
+	private static final SetupPage MULTIPLE_GAMES_PAGE = SetupPage.builder()
+			.addSecondButton(true)
+			.addBody(Component.text("Do you want to the server to be able to play multiple games of Bingo at the same time?"))
+			.build();
 
-	private static final SetupPage VIRTUAL_PAGE = new SetupPage(
-			Step.PHYSICAL_LOBBY,
-			Component.text(""),
-			Component.text(""),
-			List.of(Component.text("Do you want to have a physical lobby?")));
+	private static final SetupPage PHYSICAL_LOBBY_PAGE = SetupPage.builder()
+			.addSecondButton(true)
+			.addBody(Component.text("Do you want to have a physical lobby world?"))
+			.build();
 
-	private static final SetupPage FINISHED_PAGE = new SetupPage(
-			Step.FINISHED,
-			Component.text(""),
-			Component.text(""),
-			List.of(Component.text("Do you want to the server to be able to play multiple games of Bingo at the same time?")));
+	private static final SetupPage LIMIT_GAMES = SetupPage.builder()
+			.addSecondButton(true)
+			.addBody(Component.text("Do you want to limit the amount of games of Bingo that can be played at the same time?"))
+			.addInput(DialogInput.numberRange("max_games", 200, Component.text("Concurrent games"), "options.generic_value", 1, 16, 1.0F, 1.0F))
+			.build();
 
-	private static final SetupPage WORLD_PAGE = new SetupPage(
-			Step.WORLD_NAME,
-			Component.text(""),
-			Component.text(""),
-			List.of(Component.text("Do you want to the server to be able to play multiple games of Bingo at the same time?")),
-			List.of(DialogInput.text("lobby_world", 200, Component.text("Name of the lobby world (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, 20))));
+	private static final SetupPage WORLD_NAME_PAGE = SetupPage.builder()
+			.addBody(Component.text("Please enter the name of an existing world/ dimension that will be used to play Bingo in."))
+			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing game world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, 20)))
+			.build();
 
+	private static final SetupPage LOBBY_NAME_PAGE = SetupPage.builder()
+			.leftText(Component.text("Next Step"), Component.empty())
+			.addBody(Component.text("Please enter the name of the existing world/ dimension that will be used to host the Bingo lobby."))
+			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing lobby world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, 20)))
+			.build();
+
+	private static final SetupPage FINISHED_PAGE = SetupPage.builder()
+			.leftText(Component.text("Done"), Component.empty())
+			.body(List.of(
+					Component.text("Everything is set up!"),
+					MessageParser.MINI_BUILDER.deserialize("<red>If you used <dark_red>/bingo setup</dark_red> to start this setup process, make sure to restart the server to apply all changes!<red>")
+			))
+			.build();
 
 	public void startSetup(PlayerHandle player) {
 		player.showDialog(createDialog(START_PAGE, GameSetup.builder()));
@@ -86,28 +166,21 @@ public class SetupWizard {
 
 	private Dialog createDialog(SetupPage page, GameSetup.Wizard setupBuilder) {
 		return Dialog.create(builder -> {
-			List<ActionButton> buttons;
-			if (page.step == Step.FINISHED) {
-				buttons = List.of(ActionButton.builder(Component.text("Done"))
+			List<ActionButton> buttons = new ArrayList<>();
+			buttons.add(ActionButton.builder(page.leftText)
+					.tooltip(page.leftTooltip)
+					.action(DialogAction.customClick((response, audience) -> {
+						stepCompleted(page, audience, true, response, setupBuilder);
+					}, ClickCallback.Options.builder().build()))
+					.build());
+
+			if (page.addSecondButton) {
+				buttons.add(ActionButton.builder(page.rightText)
+						.tooltip(page.rightTooltip)
 						.action(DialogAction.customClick((response, audience) -> {
-							stepCompleted(page.step, audience, false, response, setupBuilder);
-							audience.closeDialog();
+							stepCompleted(page, audience, false, response, setupBuilder);
 						}, ClickCallback.Options.builder().build()))
 						.build());
-			} else {
-				buttons = List.of(
-						ActionButton.builder(Component.text("Yes"))
-								.tooltip(page.yesText)
-								.action(DialogAction.customClick((response, audience) -> {
-									stepCompleted(page.step, audience, true, response, setupBuilder);
-								}, ClickCallback.Options.builder().build()))
-								.build(),
-						ActionButton.builder(Component.text("No"))
-								.tooltip(page.noText)
-								.action(DialogAction.customClick((response, audience) -> {
-									stepCompleted(page.step, audience, false, response, setupBuilder);
-								}, ClickCallback.Options.builder().build()))
-								.build());
 			}
 
 			builder.empty()
@@ -125,44 +198,58 @@ public class SetupWizard {
 		);
 	}
 
-	private void stepCompleted(Step step, Audience audience, boolean yesPressed, DialogResponseView response, GameSetup.Wizard setupBuilder) {
-		switch (step) {
-			case EXCLUSIVE -> {
-				if (yesPressed) {
-					audience.showDialog(createDialog(MULTIPLE_GAMES_PAGE, setupBuilder));
-				} else {
-					audience.showDialog(createDialog(VIRTUAL_PAGE, setupBuilder));
-				}
+	private void stepCompleted(SetupPage page, Audience audience, boolean yesPressed, DialogResponseView response, GameSetup.Wizard setupBuilder) {
+		if (page == START_PAGE) {
+			audience.showDialog(createDialog(EXCLUSIVE, setupBuilder));
+		} else if (page == EXCLUSIVE) {
+			if (yesPressed) {
+				audience.showDialog(createDialog(MULTIPLE_GAMES_PAGE, setupBuilder));
+			} else {
+				audience.showDialog(createDialog(PHYSICAL_LOBBY_PAGE, setupBuilder));
 			}
-			case PHYSICAL_LOBBY -> {
-				if (yesPressed) {
-					audience.showDialog(createDialog(MULTIPLE_GAMES_PAGE, setupBuilder));
-				} else {
-					audience.showDialog(createDialog(MULTIPLE_GAMES_PAGE, setupBuilder.virtualLobby(true)));
-				}
+		} else if (page == PHYSICAL_LOBBY_PAGE) {
+			if (yesPressed) {
+				audience.showDialog(createDialog(MULTIPLE_GAMES_PAGE, setupBuilder));
+			} else {
+				audience.showDialog(createDialog(MULTIPLE_GAMES_PAGE, setupBuilder.virtualLobby(true)));
 			}
-			case MULTIPLE_GAMES -> {
-				SetupPage nextPage = WORLD_PAGE;
-				if (setupBuilder.getVirtualLobby()) {
-					nextPage = FINISHED_PAGE;
-				}
-				if (yesPressed) {
-					audience.showDialog(createDialog(nextPage, setupBuilder.maxConcurrentGames(Integer.MAX_VALUE)));
-				} else {
-					audience.showDialog(createDialog(nextPage, setupBuilder.maxConcurrentGames(1)));
-				}
+		} else if (page == MULTIPLE_GAMES_PAGE) {
+			if (yesPressed) {
+				audience.showDialog(createDialog(LIMIT_GAMES, setupBuilder)); // multiple games
+			} else if (setupBuilder.getVirtualLobby()) {
+				audience.showDialog(createDialog(FINISHED_PAGE, setupBuilder.maxConcurrentGames(1))); // single game
+			} else {
+				audience.showDialog(createDialog(WORLD_NAME_PAGE, setupBuilder.maxConcurrentGames(1))); // single game
 			}
-			case WORLD_NAME -> {
-				String name = response.getText("lobby_world");
-				if (name != null) {
-					setupBuilder.lobbyKey(name);
-				}
-				audience.showDialog(createDialog(FINISHED_PAGE, setupBuilder));
+		} else if (page == LIMIT_GAMES) {
+
+			int limits = 1;
+			Float maxGames = response.getFloat("max_games");
+			if (yesPressed && maxGames != null) {
+				limits = (int)Math.floor(maxGames);
 			}
-			case FINISHED -> {
-				manager.getGameConfig().setOptionValue(BingoOptions.SETUP, setupBuilder.build());
-				manager.setup();
+
+			SetupPage nextPage = WORLD_NAME_PAGE;
+			if (setupBuilder.getVirtualLobby()) {
+				nextPage = FINISHED_PAGE;
+			} else if (limits > 1) {
+				nextPage = LOBBY_NAME_PAGE;
 			}
+			if (yesPressed) {
+				setupBuilder = setupBuilder.maxConcurrentGames(limits);
+			}
+			audience.showDialog(createDialog(nextPage, setupBuilder));
+
+		} else if (page == WORLD_NAME_PAGE || page == LOBBY_NAME_PAGE) {
+			String name = response.getText("lobby_world");
+			if (name != null) {
+				setupBuilder.lobbyKey(name);
+			}
+			audience.showDialog(createDialog(FINISHED_PAGE, setupBuilder));
+		} else if (page == FINISHED_PAGE) {
+			manager.getGameConfig().setOptionValue(BingoOptions.SETUP, setupBuilder.build());
+			manager.setup();
+			audience.closeDialog();
 		}
 	}
 }
