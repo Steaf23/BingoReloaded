@@ -6,6 +6,7 @@ import io.github.steaf23.bingoreloaded.data.BingoCardData;
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
 import io.github.steaf23.bingoreloaded.gameloop.phase.PregameLobby;
+import io.github.steaf23.bingoreloaded.lib.api.BingoReloadedRuntime;
 import io.github.steaf23.bingoreloaded.lib.api.item.VanillaItems;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.inventory.BasicMenu;
@@ -29,6 +30,11 @@ public class VoteMenu extends BasicMenu {
 
 	private static final ItemTemplate EXIT = new ItemTemplate(8, VanillaItems.BARRIER.type(),
 			BingoMessage.MENU_EXIT.asPhrase().color(NamedTextColor.RED).decorate(TextDecoration.BOLD));
+
+	public static void openMenu(BingoReloadedRuntime runtime, BingoConfigurationData.VoteList voteList, PlayerHandle player, PregameLobby lobby) {
+		new VoteMenu(runtime.getMenuBoard(), voteList, lobby)
+				.open(player);
+	}
 
 	public VoteMenu(MenuBoard menuBoard, BingoConfigurationData.VoteList voteList, PregameLobby lobbyPhase) {
 		super(menuBoard, BingoMessage.OPTIONS_VOTE.asPhrase(), 3);

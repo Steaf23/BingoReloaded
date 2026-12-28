@@ -1,4 +1,4 @@
-package io.github.steaf23.bingoreloaded.gui.inventory;
+package io.github.steaf23.bingoreloaded.gui.inventory.leaderboard;
 
 import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
@@ -428,4 +428,7 @@ public class LeaderboardMenu extends BasicMenu {
 		return item;
 	}
 
+	public static BingoSettingsData settingsData() {
+		return settingsData;
+	}
 }

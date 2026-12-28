@@ -4,6 +4,7 @@ import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
 import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
+import io.github.steaf23.bingoreloaded.gameloop.GameManager;
 import io.github.steaf23.bingoreloaded.gui.inventory.TeamCardSelectMenu;
 import io.github.steaf23.bingoreloaded.lib.api.item.VanillaItems;
 import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoard;
@@ -14,14 +15,14 @@ import java.util.Optional;
 
 public class OpenCardSelectAction extends MenuAction {
 
-	private final BingoReloaded bingo;
+	private final GameManager gameManager;
 
-	public OpenCardSelectAction(BingoReloaded bingo) {
-		this.bingo = bingo;
+	public OpenCardSelectAction(GameManager manager) {
+		this.gameManager = manager;
 	}
 
-	public static OpenCardSelectAction createItem(BingoReloaded bingo, int slot) {
-		OpenCardSelectAction action = new OpenCardSelectAction(bingo);
+	public static OpenCardSelectAction createItem(GameManager gameManager, int slot) {
+		OpenCardSelectAction action = new OpenCardSelectAction(gameManager);
 		action.setItem(new ItemTemplate(VanillaItems.BUNDLE.type(), BingoReloaded.applyTitleFormat(BingoMessage.SHOW_TEAM_CARD_TITLE.asPhrase())).setSlot(slot));
 		return action;
 	}
@@ -29,12 +30,12 @@ public class OpenCardSelectAction extends MenuAction {
 	@Override
 	public void use(ActionArguments arguments) {
 		// The reason to not use getSessionOfPlayer is that not all players that execute this command have to be active bingo players.
-		Optional<BingoSession> session = bingo.getGameManager().getSessionFromWorld(arguments.player().world());
+		Optional<BingoSession> session = gameManager.getSessionFromWorld(arguments.player().world());
 		if (session.isEmpty()) {
 			return;
 		}
 
-		if (!bingo.config().getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
+		if (!gameManager.getGameConfig().getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
 			return;
 		}
 

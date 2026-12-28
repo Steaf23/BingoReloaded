@@ -2,9 +2,9 @@ package io.github.steaf23.bingoreloadedcompanion.client.creator.tasklist.selecti
 
 import io.github.steaf23.bingoreloadedcompanion.card.taskdata.TaskWithCount;
 import io.github.steaf23.bingoreloadedcompanion.client.core.SlidingSpinbox;
+import io.github.steaf23.bingoreloadedcompanion.client.creator.tasklist.TagInfo;
 import io.github.steaf23.bingoreloadedcompanion.client.creator.tasklist.TaskEditMode;
 import io.github.steaf23.bingoreloadedcompanion.client.creator.tasklist.TaskTooltipComponent;
-import io.github.steaf23.bingoreloadedcompanion.client.creator.tasklist.TagInfo;
 import io.github.steaf23.bingoreloadedcompanion.client.util.ScreenHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

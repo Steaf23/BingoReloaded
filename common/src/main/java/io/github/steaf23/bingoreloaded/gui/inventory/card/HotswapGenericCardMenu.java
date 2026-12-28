@@ -1,10 +1,10 @@
 package io.github.steaf23.bingoreloaded.gui.inventory.card;
 
-import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.api.CardDisplayInfo;
 import io.github.steaf23.bingoreloaded.api.CardMenu;
 import io.github.steaf23.bingoreloaded.api.HotswapCardMenu;
 import io.github.steaf23.bingoreloaded.cards.slot.TickingTaskSlot;
+import io.github.steaf23.bingoreloaded.gameloop.GameManager;
 import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoard;
 import io.github.steaf23.bingoreloaded.lib.item.ItemTemplate;
 import net.kyori.adventure.text.Component;
@@ -17,8 +17,8 @@ public class HotswapGenericCardMenu extends GenericCardMenu implements HotswapCa
 {
     private List<TickingTaskSlot> taskHolders;
 
-    public HotswapGenericCardMenu(BingoReloaded bingo, MenuBoard menuBoard, CardDisplayInfo displayInfo, @Nullable Component alternateTitle) {
-        super(bingo, menuBoard, displayInfo, alternateTitle);
+    public HotswapGenericCardMenu(GameManager manager, MenuBoard menuBoard, CardDisplayInfo displayInfo, @Nullable Component alternateTitle) {
+        super(manager, menuBoard, displayInfo, alternateTitle);
     }
 
     public void updateTaskHolders(List<TickingTaskSlot> holders) {
@@ -27,7 +27,7 @@ public class HotswapGenericCardMenu extends GenericCardMenu implements HotswapCa
 
     @Override
     public CardMenu copy(@Nullable Component alternateTitle) {
-        return new HotswapGenericCardMenu(bingo(), getMenuBoard(), displayInfo(), alternateTitle);
+        return new HotswapGenericCardMenu(gameManager(), getMenuBoard(), displayInfo(), alternateTitle);
     }
 
     @Override

@@ -105,6 +105,9 @@ public class LeaderboardData {
 	}
 
 	public void purgeFilteredRecords(Predicate<GameRecord> filter) {
-
+		var games = new ArrayList<>(getAllRecords());
+		games.removeIf(filter);
+		data.setSerializableList("games", GameRecord.SERIALIZER, games);
+		data.saveChanges();
 	}
 }

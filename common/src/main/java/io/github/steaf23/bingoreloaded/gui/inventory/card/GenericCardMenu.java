@@ -1,9 +1,9 @@
 package io.github.steaf23.bingoreloaded.gui.inventory.card;
 
-import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.api.CardDisplayInfo;
 import io.github.steaf23.bingoreloaded.api.CardMenu;
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
+import io.github.steaf23.bingoreloaded.gameloop.GameManager;
 import io.github.steaf23.bingoreloaded.gui.inventory.item.OpenCardSelectAction;
 import io.github.steaf23.bingoreloaded.gui.inventory.item.TaskItemAction;
 import io.github.steaf23.bingoreloaded.lib.api.item.VanillaItems;
@@ -26,16 +26,16 @@ public class GenericCardMenu extends BasicMenu implements CardMenu
 {
     protected List<GameTask> tasks;
     private final CardDisplayInfo displayInfo;
-    private final BingoReloaded bingo;
+    private final GameManager manager;
 
-    public GenericCardMenu(BingoReloaded bingo, MenuBoard menuBoard, CardDisplayInfo displayInfo, @Nullable Component alternateTitle)
+    public GenericCardMenu(GameManager manager, MenuBoard menuBoard, CardDisplayInfo displayInfo, @Nullable Component alternateTitle)
     {
         super(menuBoard, alternateTitle == null ? BingoMessage.CARD_TITLE.asPhrase() : alternateTitle, displayInfo.size().size);
-		this.bingo = bingo;
+		this.manager = manager;
 		this.tasks = new ArrayList<>();
         this.displayInfo = displayInfo;
         if (displayInfo.allowViewingOtherCards()) {
-            addAction(OpenCardSelectAction.createItem(bingo, 8));
+            addAction(OpenCardSelectAction.createItem(manager, 8));
         }
     }
 
@@ -53,7 +53,7 @@ public class GenericCardMenu extends BasicMenu implements CardMenu
     }
 
     public CardMenu copy(@Nullable Component newTitle) {
-        return new GenericCardMenu(bingo, getMenuBoard(), displayInfo(), newTitle);
+        return new GenericCardMenu(manager, getMenuBoard(), displayInfo(), newTitle);
     }
 
     @Override
@@ -78,7 +78,7 @@ public class GenericCardMenu extends BasicMenu implements CardMenu
         updateTasks(tasks);
     }
 
-    public BingoReloaded bingo() {
-        return bingo;
+    public GameManager gameManager() {
+        return manager;
     }
 }

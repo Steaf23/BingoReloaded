@@ -453,6 +453,7 @@ public class GameManager {
 
 	public void handlePlayerJoinsServer(final PlayerHandle player) {
 		if (BingoReloaded.isAdmin(player) && setupOnJoin) {
+			//FIXME: restore gamemode after setup!
 			player.setGamemode(PlayerGamemode.SPECTATOR);
 			getRuntime().openSetupWizard(player);
 			setupOnJoin = false;

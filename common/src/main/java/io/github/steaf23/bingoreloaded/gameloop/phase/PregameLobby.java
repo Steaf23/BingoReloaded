@@ -2,6 +2,7 @@ package io.github.steaf23.bingoreloaded.gameloop.phase;
 
 import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.api.BingoEvents;
+import io.github.steaf23.bingoreloaded.command.BingoCommand;
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
@@ -9,6 +10,7 @@ import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
 import io.github.steaf23.bingoreloaded.gameloop.vote.VoteCategory;
 import io.github.steaf23.bingoreloaded.gameloop.vote.VoteTicket;
 import io.github.steaf23.bingoreloaded.gui.hud.SharedDisplay;
+import io.github.steaf23.bingoreloaded.gui.inventory.VoteMenu;
 import io.github.steaf23.bingoreloaded.lib.api.BingoReloadedRuntime;
 import io.github.steaf23.bingoreloaded.lib.api.item.StackHandle;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
@@ -259,13 +261,13 @@ public class PregameLobby implements GamePhase
             return EventResult.IGNORE;
 
         if (PlayerKit.VOTE_ITEM.isCompareKeyEqual(stack)) {
-            runtime.openVoteMenu(player, this);
+            VoteMenu.openMenu(runtime, config.getOptionValue(BingoOptions.VOTE_LIST), player, this);
             return EventResult.CONSUME;
         } else if (PlayerKit.TEAM_ITEM.isCompareKeyEqual(stack)) {
             runtime.openTeamSelector(player);
             return EventResult.CONSUME;
         } else if (PlayerKit.ADMIN_ITEM.isCompareKeyEqual(stack)) {
-            runtime.openBingoMenu(player, session);
+            BingoCommand.openBingoMenu(runtime.getMenuBoard(), session, player);
             return EventResult.CONSUME;
         }
 

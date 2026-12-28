@@ -4,7 +4,6 @@ import io.github.steaf23.bingoreloaded.protocol.codec.ByteCodec;
 import io.github.steaf23.bingoreloaded.protocol.data.BingoCard;
 import io.github.steaf23.bingoreloaded.protocol.data.ClientSettings;
 import io.github.steaf23.bingoreloaded.protocol.data.CreatorContext;
-import io.github.steaf23.bingoreloaded.protocol.codec.Empty;
 import io.github.steaf23.bingoreloaded.protocol.data.TaskSlot;
 import io.github.steaf23.bingoreloaded.protocol.data.card.CustomCard;
 import io.github.steaf23.bingoreloaded.protocol.data.card.CustomList;

@@ -5,6 +5,7 @@ import io.github.steaf23.bingoreloaded.gameloop.GameManager;
 import io.github.steaf23.bingoreloaded.lib.api.ActionUser;
 import io.github.steaf23.bingoreloaded.lib.api.platform.GameContext;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
+import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoard;
 
 import java.util.Optional;
 
@@ -12,6 +13,10 @@ public record BingoCommandSource(GameContext context, ActionUser user) {
 
 	public GameManager gameManager() {
 		return context.gameManager();
+	}
+
+	public MenuBoard menuBoard() {
+		return context.gameManager().getRuntime().getMenuBoard();
 	}
 
 	public Optional<BingoSession> getSession() {

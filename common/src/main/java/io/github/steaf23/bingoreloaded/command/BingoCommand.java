@@ -18,6 +18,14 @@ import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
 import io.github.steaf23.bingoreloaded.gameloop.GameManager;
 import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
 import io.github.steaf23.bingoreloaded.gameloop.phase.PregameLobby;
+import io.github.steaf23.bingoreloaded.gui.inventory.AdminBingoMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.TeamCardSelectMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.TeamEditorMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.TeamSelectionMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.VoteMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.creator.BingoCreatorMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.leaderboard.LeaderboardManageMenu;
+import io.github.steaf23.bingoreloaded.gui.inventory.leaderboard.LeaderboardMenu;
 import io.github.steaf23.bingoreloaded.item.EndlessPearl;
 import io.github.steaf23.bingoreloaded.item.GoUpWand;
 import io.github.steaf23.bingoreloaded.item.TeamPouch;
@@ -28,6 +36,7 @@ import io.github.steaf23.bingoreloaded.lib.api.GlobalPosition;
 import io.github.steaf23.bingoreloaded.lib.api.platform.GameContext;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformServer;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
+import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoard;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.protocol.message.MessageParser;
 import io.github.steaf23.bingoreloaded.settings.CustomKit;
@@ -59,35 +68,23 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 
 		execute(this::bingo);
 
-		this.addSessionSubAction("vote", this::vote);
+		this.addSessionSubActionForPlayer("vote", this::vote);
 
 		then(literal("join")
-				.executes(executor(source -> {
-					if (!(source.user() instanceof PlayerHandle player)) {
-						return 0;
-					}
-
+				.executes(playerExecutor((source, player) -> {
 					source.context().runtime().openTeamSelector(player);
 					return Command.SINGLE_SUCCESS;
 				}))
 		);
 
-		this.addSessionSubAction("leave", (source, session) -> {
-			if (!(source.user() instanceof PlayerHandle player)) {
-				return 0;
-			}
-
+		this.addSessionSubActionForPlayer("leave", (session, player) -> {
 			return session.teamManager.getPlayerAsParticipant(player).map(participant -> {
 				session.removeParticipant(participant);
 				return Command.SINGLE_SUCCESS;
 			}).orElse(0);
 		});
 
-		this.addSessionSubAction("getcard", (source, session) -> {
-			if (!(source.user() instanceof PlayerHandle player)) {
-				return 0;
-			}
-
+		this.addSessionSubActionForPlayer("getcard", (session, player) -> {
 			if (session.canPlayersViewCard()) {
 				session.teamManager.getPlayerAsParticipant(player).ifPresent(participant -> {
 					int cardSlot = session.settingsBuilder.view().kit().getCardSlot();
@@ -101,11 +98,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		});
 
 
-		this.addSessionSubAction("back", (source, session) -> {
-			if (!(source.user() instanceof PlayerHandle player)) {
-				return 0;
-			}
-
+		this.addSessionSubActionForPlayer("back", (session, player) -> {
 			if (session.isRunning()) {
 				if (this.config.getOptionValue(BingoOptions.TELEPORT_AFTER_DEATH)) {
 					((BingoGame) session.phase()).teleportPlayerAfterDeath(player);
@@ -116,25 +109,24 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		});
 
 
-		this.addSessionSubAction("view", (source, session) -> {
-			if (source.user() instanceof PlayerHandle player) {
-				BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player).orElse(null);
-				if (participant != null) {
-					if (session.phase() instanceof BingoGame game) {
-						if (game.getDeathMatchTask() != null && game.getDeathMatchTask().data() instanceof ItemTask itemTask) {
-							participant.showCard(itemTask);
-							return Command.SINGLE_SUCCESS;
-						}
-						participant.showCard(null);
+		this.addSessionSubActionForPlayer("view", (session, player) -> {
+			BingoParticipant participant = session.teamManager.getPlayerAsParticipant(player).orElse(null);
+			if (participant != null) {
+				if (session.phase() instanceof BingoGame game) {
+					if (game.getDeathMatchTask() != null && game.getDeathMatchTask().data() instanceof ItemTask itemTask) {
+						participant.showCard(itemTask);
+						return Command.SINGLE_SUCCESS;
 					}
-					return Command.SINGLE_SUCCESS;
+					participant.showCard(null);
 				}
+				return Command.SINGLE_SUCCESS;
 			}
-			if (!BingoReloaded.isAdmin(source.user()) && !this.config.getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
+
+			if (!BingoReloaded.isAdmin(player) && !this.config.getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
 				return 0;
 			}
 
-			showTeamCardsToUser(source.context().runtime(), source.user(), session);
+			showTeamCardsToUser(session.getGameManager().getRuntime(), player, session);
 			return Command.SINGLE_SUCCESS;
 		});
 
@@ -156,41 +148,59 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 				.then(reloadOption("language"))
 		);
 
-		then(literal("leaderboard").executes(executor(source -> {
-			if (!(source.user() instanceof PlayerHandle player)) {
-				return 0;
-			}
-
-			if (this.config.getOptionValue(BingoOptions.LEADERBOARD_ENABLED)) {
-				source.context().runtime().openLeaderboard(
-						player,
-						source.gameManager().getLeaderboard(),
-						this.config.getOptionValue(BingoOptions.LEADERBOARD_USE_PRESETS)
-				);
-				return Command.SINGLE_SUCCESS;
-			}
-			return 0;
-		})));
+		then(literal("leaderboard")
+				.executes(playerExecutor((source, player) -> {
+					if (this.config.getOptionValue(BingoOptions.LEADERBOARD_ENABLED)) {
+						new LeaderboardMenu(
+								source.menuBoard(),
+								source.gameManager().getLeaderboard(),
+								player,
+								this.config.getOptionValue(BingoOptions.LEADERBOARD_USE_PRESETS),
+								this.config.getOptionValue(BingoOptions.SAVE_PLAYER_STATISTICS))
+								.open(player);
+						return Command.SINGLE_SUCCESS;
+					}
+					return 0;
+				}))
+				.then(literal("manage")
+						.requires(permissionRequirement(List.of("bingo.admin")))
+						.executes(playerExecutor((source, player) -> {
+							new LeaderboardManageMenu(source.menuBoard(), source.gameManager().getLeaderboard())
+									.open(player);
+							return Command.SINGLE_SUCCESS;
+						}))
+				)
+//				.then(literal("categories")
+//						.requires(permissionRequirement(List.of("bingo.admin")))
+//						.executes(playerExecutor((source, player) -> {
+//
+//							return Command.SINGLE_SUCCESS;
+//						}))
+//				)
+		);
 
 		then(literal("start")
 				.requires(permissionRequirement(List.of("bingo.host")).and(sessionRequirement()))
-				.executes(sessionExecutor((source, args, session) -> {
+				.executes(sessionExecutor((source, session) -> {
 					return start(source, session, false, 0);
 				}))
 				.then(literal("here")
-						.executes(sessionExecutor(((source, args, session) -> {
+						.executes(sessionExecutor(((source, session) -> {
 							return start(source, session, true, 0);
 						})))
 						.then(argument("seed", IntegerArgumentType.integer())
 								.executes(sessionExecutor(((source, args, session) -> {
 									int seed = IntegerArgumentType.getInteger(args, "seed");
 									return start(source, session, true, seed);
-								})))))
+								})))
+						)
+				)
 				.then(argument("seed", IntegerArgumentType.integer())
 						.executes(sessionExecutor(((source, args, session) -> {
 							int seed = IntegerArgumentType.getInteger(args, "seed");
 							return start(source, session, false, seed);
-						}))))
+						})))
+				)
 		);
 
 		this.addSessionSubAction("end", List.of("bingo.host"), (args, session) -> {
@@ -205,7 +215,6 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		});
 
 		this.addSessionSubAction("deathmatch", List.of("bingo.host"), (source, session) -> {
-
 			if (!session.isRunning()) {
 				BingoMessage.NO_DEATHMATCH.sendToAudience(source.user(), NamedTextColor.RED);
 				return 0;
@@ -215,12 +224,9 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 			return Command.SINGLE_SUCCESS;
 		});
 
-		this.addSessionSubAction("creator", List.of("bingo.admin"), (source, session) -> {
-			if (!(source.user() instanceof PlayerHandle player)) {
-				return 0;
-			}
-
-			source.context().runtime().openBingoCreator(player);
+		this.addSessionSubActionForPlayer("creator", List.of("bingo.admin"), (session, player) -> {
+			new BingoCreatorMenu(session.getGameManager().getRuntime().getMenuBoard())
+					.open(player);
 			return Command.SINGLE_SUCCESS;
 		});
 
@@ -242,7 +248,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 										.executes(ctx -> {
 											int slot = IntegerArgumentType.getInteger(ctx, "slot");
 											String name = StringArgumentType.getString(ctx, "name");
-											return addPlayerKit(slot, name, (PlayerHandle)mapSource(ctx.getSource()).user());
+											return addPlayerKit(slot, name, (PlayerHandle) mapSource(ctx.getSource()).user());
 										}))
 						)
 				)
@@ -261,35 +267,26 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		);
 
 
-		this.addSessionSubAction("teamedit", List.of("bingo.admin"), (source, session) -> {
-			if (!(source.user() instanceof PlayerHandle player)) {
-				return 0;
-			}
-
-			source.context().runtime().openTeamEditor(player);
-			return Command.SINGLE_SUCCESS;
-		});
-
-
-		this.addSessionSubAction("teams", List.of("bingo.host"), (source, session) -> {
-			BingoPlayerSender.sendMessage(Component.text("Here are all the teams with at least 1 player:"), source.user());
-			session.teamManager.getActiveTeams().getTeams().forEach(team -> {
-				if (team.getMembers().isEmpty()) {
-					return;
-				}
-				source.user().sendMessage(Component.text(" - ").append(team.getColoredName()).append(Component.text(": ")
-						.append(Component.join(JoinConfiguration.separator(Component.text(", ")),
-								team.getMembers().stream()
-										.map(BingoParticipant::getDisplayName)
-										.toList()))));
-			});
-			return Command.SINGLE_SUCCESS;
-		});
+		then(List.of("bingo.host"), literal("team")
+				.then(literal("edit")
+						.requires(permissionRequirement(List.of("bingo.admin")))
+						.executes(playerExecutor((source, player) -> {
+							new TeamEditorMenu(source.menuBoard())
+									.open(player);
+							return Command.SINGLE_SUCCESS;
+						}))
+				)
+				.then(literal("list")
+						.requires(permissionRequirement(List.of("bingo.host"))
+								.and(sessionRequirement()))
+						.executes(sessionExecutor(this::teamList))
+				)
+		);
 
 		then(List.of("bingo.admin"), literal("lobby")
 				.executes(executor(this::checkLobby))
 				.then(literal("create")
-						.executes(executor(this::createLobby)))
+						.executes(playerExecutor(this::createLobby)))
 				.then(literal("remove")
 						.executes(executor(this::removeLobby)))
 		);
@@ -311,7 +308,11 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		);
 
 		then(List.of("bingo.admin"), literal("setup")
-				.executes(executor(this::setup)));
+				.executes(playerExecutor((source, player) -> {
+					source.gameManager().getRuntime().openSetupWizard(player);
+					return Command.SINGLE_SUCCESS;
+				}))
+		);
 	}
 
 	public int bingo(BingoCommandSource source) {
@@ -319,26 +320,37 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		if (session.isEmpty()) {
 			return 0;
 		}
-		source.context().runtime().openBingoMenu((PlayerHandle) source.user(), session.orElseThrow());
-		return 1;
+
+		if (!(source.user() instanceof PlayerHandle player)) {
+			return 0;
+		}
+
+		openBingoMenu(source.menuBoard(), session.get(), player);
+
+		return Command.SINGLE_SUCCESS;
 	}
 
-	public int vote(BingoCommandSource source, CommandContext<Source> context, BingoSession session) {
+	public static void openBingoMenu(MenuBoard board, BingoSession session, PlayerHandle player) {
+		if (BingoReloaded.isHost(player)) {
+			new AdminBingoMenu(board, session)
+					.open(player);
+		} else if (BingoReloaded.isPlayer(player)) {
+			new TeamSelectionMenu(board, session)
+					.open(player);
+		}
+	}
+
+	public int vote(BingoSession session, PlayerHandle player) {
 		if (!(session.phase() instanceof PregameLobby lobby)) {
 			return 0;
 		}
 		if (!this.config.getOptionValue(BingoOptions.USE_VOTE_SYSTEM) ||
 				this.config.getOptionValue(BingoOptions.VOTE_USING_COMMANDS_ONLY) ||
 				this.config.getOptionValue(BingoOptions.VOTE_LIST).isEmpty()) {
-			BingoPlayerSender.sendMessage(Component.text("Voting is disabled!").color(NamedTextColor.RED), source.user());
+			BingoPlayerSender.sendMessage(Component.text("Voting is disabled!").color(NamedTextColor.RED), player);
 			return 0;
 		}
-
-		if (!(source.user() instanceof PlayerHandle player)) {
-			return 0;
-		}
-
-		source.context().runtime().openVoteMenu(player, lobby);
+		VoteMenu.openMenu(session.getGameManager().getRuntime(), config.getOptionValue(BingoOptions.VOTE_LIST), player, lobby);
 
 		return Command.SINGLE_SUCCESS;
 	}
@@ -411,7 +423,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 
 
 	public int kitItem(BingoCommandSource source, BingoSession session, String itemName) {
-		return giveUserBingoItem(source.context(), session, (PlayerHandle)source.user(), itemName);
+		return giveUserBingoItem(source.context(), session, (PlayerHandle) source.user(), itemName);
 	}
 
 	public int giveUserBingoItem(GameContext context, BingoSession session, PlayerHandle player, String itemName) {
@@ -441,16 +453,13 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		};
 	}
 
-	public void showTeamCardsToUser(BingoReloadedRuntime runtime, ActionUser user, BingoSession session) {
+	public void showTeamCardsToUser(BingoReloadedRuntime runtime, PlayerHandle player, BingoSession session) {
 		if (!session.canPlayersViewCard()) {
 			return;
 		}
 
-		if (!(user instanceof PlayerHandle player)) {
-			return;
-		}
-
-		runtime.openTeamCardSelect(player, session);
+		new TeamCardSelectMenu(runtime.getMenuBoard(), session)
+				.open(player);
 	}
 
 	/**
@@ -511,7 +520,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		}
 
 		if (here) {
-			GlobalPosition pos = ((PlayerHandle)source.user()).position();
+			GlobalPosition pos = ((PlayerHandle) source.user()).position();
 			session.startGame(pos);
 		} else {
 			session.startGame();
@@ -555,8 +564,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 							"The lobby is disabled in the config, change <yellow>teleportToLobbyAfterGame.enabled</yellow> to <green>true</green> to use the created lobby."
 					));
 				}
-			}
-			else {
+			} else {
 				source.user().sendMessage(MessageParser.MINI_BUILDER.deserialize(
 						"There is no lobby created yet, create one in-game using <red>/bingo lobby create</red>"
 				));
@@ -577,8 +585,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 						"The lobby is disabled in the config, change <yellow>teleportToLobbyAfterGame.enabled</yellow> to <green>true</green> to use the created lobby."
 				), player);
 			}
-		}
-		else {
+		} else {
 			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
 					"There is no lobby created yet, create one in-game using <red>/bingo lobby create</red>"
 			), player);
@@ -586,18 +593,14 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 			if (!player.world().key().equals(lobby)) {
 				BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
 						"<red>However, the world you are currently in (<yellow>" + player.world().key() + "</yellow>) does not allow a lobby.</red>\n" +
-						"<gray>You can only create a lobby in <green>" + lobbyWorldKey() + "</green></gray>"
+								"<gray>You can only create a lobby in <green>" + lobbyWorldKey() + "</green></gray>"
 				), player);
 			}
 		}
 		return Command.SINGLE_SUCCESS;
 	}
 
-	public int createLobby(BingoCommandSource source) {
-		if (!(source.user() instanceof PlayerHandle player)) {
-			return 0;
-		}
-
+	public int createLobby(BingoCommandSource source, PlayerHandle player) {
 		Key lobby = lobbyWorldKey();
 		if (!player.world().key().equals(lobby)) {
 			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
@@ -633,23 +636,44 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		return Command.SINGLE_SUCCESS;
 	}
 
+	public int teamList(BingoCommandSource source, BingoSession session) {
+		BingoPlayerSender.sendMessage(Component.text("Here are all the teams with at least 1 player:"), source.user());
+		session.teamManager.getActiveTeams().getTeams().forEach(team -> {
+			if (team.getMembers().isEmpty()) {
+				return;
+			}
+			source.user().sendMessage(Component.text(" - ").append(team.getColoredName()).append(Component.text(": ")
+					.append(Component.join(JoinConfiguration.separator(Component.text(", ")),
+							team.getMembers().stream()
+									.map(BingoParticipant::getDisplayName)
+									.toList()))));
+		});
+		return Command.SINGLE_SUCCESS;
+	}
+
 	public @Nullable Key lobbyWorldKey() {
 		return config.getOptionValue(BingoOptions.SETUP).lobbyWorldKey().orElse(null);
 	}
 
-	public int setup(BingoCommandSource source) {
-		if (!(source.user() instanceof PlayerHandle player)) {
-			return 0;
-		}
-
-		source.gameManager().getRuntime().openSetupWizard(player);
-		return Command.SINGLE_SUCCESS;
-	}
 
 	public void addSessionSubAction(String name, BiFunction<BingoCommandSource, BingoSession, Integer> action) {
 		then(literal(name)
 				.requires(sessionRequirement())
-				.executes(sessionExecutor((source, _, session) -> action.apply(source, session)))
+				.executes(sessionExecutor(action))
+		);
+	}
+
+	public void addSessionSubActionForPlayer(String name, BiFunction<BingoSession, PlayerHandle, Integer> action) {
+		then(literal(name)
+				.requires(sessionRequirement())
+				.executes(playerInSessionExecutor(action))
+		);
+	}
+
+	public void addSessionSubActionForPlayer(String name, List<String> permissions, BiFunction<BingoSession, PlayerHandle, Integer> action) {
+		then(permissions, literal(name)
+				.requires(sessionRequirement())
+				.executes(playerInSessionExecutor(action))
 		);
 	}
 
@@ -663,19 +687,21 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 	public void addSessionSubAction(String name, List<String> permissions, BiFunction<BingoCommandSource, BingoSession, Integer> action) {
 		then(permissions, literal(name)
 				.requires(sessionRequirement())
-				.executes(sessionExecutor((source, _, session) -> action.apply(source, session)))
+				.executes(sessionExecutor(action))
 		);
 	}
 
 	private ArgumentBuilder<Source, ?> reloadOption(String name) {
 		return literal(name)
 				.executes(executor(source -> reload(source, name)));
-	};
+	}
+
+	;
 
 	private ArgumentBuilder<Source, ?> kitItemOption(String name) {
 		return literal(name)
-				.executes(sessionExecutor((source, args, session) -> kitItem(source, session, name)));
-	};
+				.executes(sessionExecutor((source, session) -> kitItem(source, session, name)));
+	}
 
 	private Command<Source> sessionExecutor(SessionActionExecutor<Source> executor) {
 		return ctx -> {
@@ -688,6 +714,28 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		};
 	}
 
+	private Command<Source> sessionExecutor(BiFunction<BingoCommandSource, BingoSession, Integer> command) {
+		return sessionExecutor((source, _, session) -> command.apply(source, session));
+	}
+
+	private Command<Source> playerExecutor(BiFunction<BingoCommandSource, PlayerHandle, Integer> command) {
+		return executor(source -> {
+			if (!(source.user() instanceof PlayerHandle player)) {
+				return 0;
+			}
+			return command.apply(source, player);
+		});
+	}
+
+	private Command<Source> playerInSessionExecutor(BiFunction<BingoSession, PlayerHandle, Integer> command) {
+		return sessionExecutor((source, session) -> {
+			if (!(source.user() instanceof PlayerHandle player)) {
+				return 0;
+			}
+			return command.apply(session, player);
+		});
+	}
+
 	public Predicate<Source> sessionRequirement() {
 		return source -> {
 			BingoCommandSource mapped = mapSource(source);
@@ -697,6 +745,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 
 	@FunctionalInterface
 	public interface SessionActionExecutor<Source> {
+
 		int execute(BingoCommandSource source, CommandContext<Source> args, BingoSession session);
 	}
 }

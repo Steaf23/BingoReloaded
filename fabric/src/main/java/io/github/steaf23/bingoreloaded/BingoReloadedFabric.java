@@ -2,8 +2,6 @@ package io.github.steaf23.bingoreloaded;
 
 import io.github.steaf23.bingoreloaded.api.BingoClientManager;
 import io.github.steaf23.bingoreloaded.api.BingoCommandSource;
-import io.github.steaf23.bingoreloaded.api.CardDisplayInfo;
-import io.github.steaf23.bingoreloaded.api.CardMenu;
 import io.github.steaf23.bingoreloaded.api.TeamDisplay;
 import io.github.steaf23.bingoreloaded.command.AutoBingoCommand;
 import io.github.steaf23.bingoreloaded.command.BingoCommand;
@@ -11,20 +9,9 @@ import io.github.steaf23.bingoreloaded.command.BingoConfigCommand;
 import io.github.steaf23.bingoreloaded.command.MappedCommand;
 import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
-import io.github.steaf23.bingoreloaded.data.record.LeaderboardData;
 import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
-import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
-import io.github.steaf23.bingoreloaded.gameloop.phase.PregameLobby;
 import io.github.steaf23.bingoreloaded.gui.hud.SharedDisplay;
-import io.github.steaf23.bingoreloaded.gui.inventory.AdminBingoMenu;
-import io.github.steaf23.bingoreloaded.gui.inventory.LeaderboardMenu;
-import io.github.steaf23.bingoreloaded.gui.inventory.TeamCardSelectMenu;
-import io.github.steaf23.bingoreloaded.gui.inventory.TeamEditorMenu;
 import io.github.steaf23.bingoreloaded.gui.inventory.TeamSelectionMenu;
-import io.github.steaf23.bingoreloaded.gui.inventory.VoteMenu;
-import io.github.steaf23.bingoreloaded.gui.inventory.card.GenericCardMenu;
-import io.github.steaf23.bingoreloaded.gui.inventory.card.HotswapGenericCardMenu;
-import io.github.steaf23.bingoreloaded.gui.inventory.creator.BingoCreatorMenu;
 import io.github.steaf23.bingoreloaded.lib.api.ActionUser;
 import io.github.steaf23.bingoreloaded.lib.api.BingoReloadedRuntime;
 import io.github.steaf23.bingoreloaded.lib.api.EntityType;
@@ -49,7 +36,6 @@ import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoard;
 import io.github.steaf23.bingoreloaded.lib.inventory.MenuBoardFabric;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.settings.PlayerKit;
-import io.github.steaf23.bingoreloaded.settings.gamemode.BingoGamemodes;
 import io.github.steaf23.bingoreloaded.util.FabricTypes;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -70,7 +56,6 @@ import org.jspecify.annotations.NonNull;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
 
 public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime {
 
@@ -180,16 +165,6 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	}
 
 	@Override
-	public CardMenu createMenu(boolean textured, CardDisplayInfo displayInfo) {
-		boolean useHotswapMenu = displayInfo.mode() == BingoGamemodes.HOTSWAP || displayInfo.mode() == BingoGamemodes.BLITZ;
-		if (useHotswapMenu) {
-			return new HotswapGenericCardMenu(bingo, menuBoard, displayInfo, null);
-		}
-
-		return new GenericCardMenu(bingo, menuBoard, displayInfo, null);
-	}
-
-	@Override
 	public CapacityInventoryProvider getPouchInventoryProvider() {
 		return new CapacityInventoryProvider() {
 			@Override
@@ -211,52 +186,18 @@ public class BingoReloadedFabric implements ModInitializer, BingoReloadedRuntime
 	}
 
 	@Override
+	public MenuBoard getMenuBoard() {
+		return menuBoard;
+	}
+
+	@Override
 	public void openSetupWizard(PlayerHandle player) {
 
 	}
 
 	@Override
-	public void openBingoMenu(PlayerHandle player, BingoSession session) {
-		if (BingoReloaded.isHost(player)) {
-			new AdminBingoMenu(menuBoard, session).open(player);
-		} else if (BingoReloaded.isPlayer(player)) {
-			new TeamSelectionMenu(menuBoard, session).open(player);
-		}
-	}
-
-	@Override
-	public void openTeamEditor(PlayerHandle player) {
-		new TeamEditorMenu(menuBoard).open(player);
-	}
-
-	@Override
-	public void openBingoCreator(PlayerHandle player) {
-		new BingoCreatorMenu(menuBoard).open(player);
-	}
-
-	@Override
-	public void openTeamCardSelect(PlayerHandle player, BingoSession session) {
-		new TeamCardSelectMenu(menuBoard, session).open(player);
-	}
-
-	@Override
 	public void openTeamSelector(PlayerHandle player) {
 		bingo.getGameManager().getSessionOfPlayer(player).ifPresent(session -> new TeamSelectionMenu(menuBoard, session).open(player));
-	}
-
-	@Override
-	public void openVoteMenu(PlayerHandle player, PregameLobby lobby) {
-		new VoteMenu(menuBoard, bingo.config().getOptionValue(BingoOptions.VOTE_LIST), lobby).open(player);
-	}
-
-	@Override
-	public void openLeaderboard(PlayerHandle player, LeaderboardData historyData, boolean categorizeByPresets) {
-		new LeaderboardMenu(menuBoard, historyData, player, categorizeByPresets, bingo.config().getOptionValue(BingoOptions.SAVE_PLAYER_STATISTICS)).open(player);
-	}
-
-	@Override
-	public void openTeamTeleporter(BingoParticipant player, BingoGame game, Consumer<PlayerHandle> callback) {
-
 	}
 
 	@Override

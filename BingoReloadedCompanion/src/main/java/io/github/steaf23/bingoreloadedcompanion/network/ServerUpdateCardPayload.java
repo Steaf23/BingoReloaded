@@ -1,8 +1,8 @@
 package io.github.steaf23.bingoreloadedcompanion.network;
 
+import io.github.steaf23.bingoreloaded.protocol.data.BingoCard;
 import io.github.steaf23.bingoreloaded.protocol.payload.BingoReloadedPayloads;
 import io.github.steaf23.bingoreloadedcompanion.BingoReloadedCompanion;
-import io.github.steaf23.bingoreloaded.protocol.data.BingoCard;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;

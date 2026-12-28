@@ -5,6 +5,7 @@ import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.BingoStatType;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
 import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
+import io.github.steaf23.bingoreloaded.gui.inventory.TeamTeleporterMenu;
 import io.github.steaf23.bingoreloaded.lib.api.item.StackHandle;
 import io.github.steaf23.bingoreloaded.lib.api.item.VanillaItems;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
@@ -38,10 +39,10 @@ public class TeamTeleporter extends GameItem {
 
 	@Override
 	public EventResult<?> use(StackHandle stack, PlayerHandle player, BingoParticipant participant, BingoGame game, boolean fromOffhand) {
-		game.getSession().getGameManager().getRuntime().openTeamTeleporter(participant, game, p -> {
+		new TeamTeleporterMenu(game.getSession().getGameManager().getRuntime().getMenuBoard(), participant, game, p -> {
 			applyCooldown(stack, p, game);
 			BingoReloaded.incrementPlayerStat(player, BingoStatType.TELEPORTER_USES);
-		});
+		}).open();
 		return EventResult.CONSUME;
 	}
 }
