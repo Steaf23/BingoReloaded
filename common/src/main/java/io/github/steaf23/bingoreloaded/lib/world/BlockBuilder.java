@@ -51,7 +51,7 @@ public final class BlockBuilder {
 
 		Position pos = Position.random()
 				.multiply(rangeX * 2, 1.0D, rangeZ * 2)
-				.add(new Position(-rangeX + 0.5D, 1.0D, -rangeZ + 0.5D));
+				.add(new Position(-rangeX, 1.0D, -rangeZ));
 		return center.clone().add(pos);
 	}
 }

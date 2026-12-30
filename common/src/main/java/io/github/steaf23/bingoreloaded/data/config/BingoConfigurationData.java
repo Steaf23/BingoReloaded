@@ -137,6 +137,8 @@ public class BingoConfigurationData
                 config.getBoolean(name + ".showExpirationAsDurability", true)));
         setOptionValueForce(BingoOptions.ALLOW_VIEWING_ALL_CARDS, name -> config.getBoolean(name, true));
         setOptionValueForce(BingoOptions.DISABLE_CARD_MENU_FROM_ITEM, name -> config.getBoolean(name, false));
+        setOptionValueForce(BingoOptions.STARTING_PLATFORM_RADIUS, name -> config.getInt(name, 5));
+        setOptionValueForce(BingoOptions.STARTING_PLATFORM_SPREAD, name -> config.getInt(name, 4));
 
         // Player
         setOptionValueForce(BingoOptions.SAVE_PLAYER_INFORMATION, name -> config.getBoolean(name, true));

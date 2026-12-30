@@ -4,6 +4,7 @@ import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
 import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
 import io.github.steaf23.bingoreloaded.gameloop.spawn.strategy.SpawnStrategy;
 import io.github.steaf23.bingoreloaded.lib.api.GlobalPosition;
+import io.github.steaf23.bingoreloaded.lib.api.Position;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformServer;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.world.BlockBuilder;
@@ -29,21 +30,21 @@ public class PlayerSpawnCoordinator {
 		this.maxTeleportDistance = maxTeleportDistance;
 	}
 
-	public void teleportPlayersToStart(BingoSession session, TeamContainer teams, int platformLifetime) {
+	public void teleportPlayersToStart(BingoSession session, TeamContainer teams, int platformLifetime, int platformSize, int platformSpread) {
 		sites = strategy.getSpawnSites(new SpawnStrategy.Context(session, maxTeleportDistance, new Random()), teams);
 		for (SpawnStrategy.SpawnSite site : sites) {
 			site.players().forEach(p -> {
-				teleportPlayerToStart(p, site.position(), 4);
+				teleportPlayerToStart(p, site.position(), platformSpread);
 			});
-			BingoGame.spawnPlatform(server.getWorld(site.position().dimension()), site.position(), 5, true);
+			BingoGame.spawnPlatform(server.getWorld(site.position().dimension()), site.position(), platformSize, true);
 			server.taskScheduler().runTask(platformLifetime, _ ->
-					BingoGame.removePlatform(server.getWorld(site.position().dimension()), site.position(), 5));
+					BingoGame.removePlatform(server.getWorld(site.position().dimension()), site.position(), platformSize));
 		}
 	}
 
-	public void teleportPlayerToSpawn(BingoParticipant participant) {
+	public void teleportPlayerToSpawn(BingoParticipant participant, int platformSpread) {
 		getPlayerStartPosition(participant).ifPresent(position ->
-				teleportPlayerToStart(participant, position, 4));
+				teleportPlayerToStart(participant, position, platformSpread));
 	}
 
 	public Optional<GlobalPosition> getPlayerStartPosition(BingoParticipant participant) {
@@ -61,8 +62,7 @@ public class PlayerSpawnCoordinator {
 		PlayerHandle player = participant.onlinePlayer().get();
 
 		GlobalPosition playerLocation = BlockBuilder.getRandomPosWithinRange(to, spread, spread);
-		playerLocation.moveYBlocks(5);
-		player.teleportBlocking(playerLocation);
+		player.teleportBlocking(playerLocation.add(new Position(0.5, 5.0, 0.5)));
 
 		GlobalPosition spawnLocation = to.clone().moveYBlocks(2);
 		player.setRespawnPoint(spawnLocation, true);

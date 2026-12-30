@@ -244,6 +244,11 @@ allowViewingAllCards: true
 # If true, the card item will not open a menu when right-clicked in your hand. To still be able to view your card, use /bingo view
 disableCardMenuFromItem: false
 
+# Settings for the starting platform
+startingPlatform:
+  radius: 5 # Square radius for the starting platform. The actual size of the platform will be (radius * 2) + 1, e.g. radius=5, platform size = 11x11.
+  spreadRadius: 4 # Square radius to determine how far to spread players across the starting platform. Setting it to 0 means all players start on the same position.
+
 # ==========================================================================
 #    Player Data Configuration Options
 # ==========================================================================

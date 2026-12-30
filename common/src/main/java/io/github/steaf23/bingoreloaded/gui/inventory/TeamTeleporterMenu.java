@@ -41,7 +41,7 @@ public class TeamTeleporterMenu extends BasicMenu {
 		super.beforeOpening(playerHandle);
 
 		addAction(TO_START.copyToSlot(1), args -> {
-			game.getSpawnCoordinator().teleportPlayerToSpawn(player);
+			game.getSpawnCoordinator().teleportPlayerToSpawn(player, 0);
 			close(args.player());
 			optionSelected.accept(args.player());
 		});

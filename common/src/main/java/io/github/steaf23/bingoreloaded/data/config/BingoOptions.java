@@ -118,6 +118,11 @@ public class BingoOptions {
 	public static final ConfigurationOption<Boolean> ALLOW_VIEWING_ALL_CARDS = new BooleanOption("allowViewingAllCards")
 			.withEditUpdate(ConfigurationOption.EditUpdateTime.AFTER_GAME);
 	public static final ConfigurationOption<Boolean> DISABLE_CARD_MENU_FROM_ITEM = new BooleanOption("disableCardMenuFromItem");
+	public static final ConfigurationOption<Integer> STARTING_PLATFORM_RADIUS = new IntegerOption("startingPlatform.radius").withMin(0)
+			.withEditUpdate(ConfigurationOption.EditUpdateTime.AFTER_GAME);
+	public static final ConfigurationOption<Integer> STARTING_PLATFORM_SPREAD = new IntegerOption("startingPlatform.spreadRadius").withMin(0)
+			.withEditUpdate(ConfigurationOption.EditUpdateTime.AFTER_GAME);
+
 
 	// Player Data
 	public static final ConfigurationOption<Boolean> SAVE_PLAYER_INFORMATION = new BooleanOption("savePlayerInformation");

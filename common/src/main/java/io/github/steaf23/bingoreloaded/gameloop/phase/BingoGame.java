@@ -485,7 +485,9 @@ public class BingoGame implements GamePhase
 
         // Platform should at least last as long as the starting countdown time.
         int platformLifetime = Math.max(config.get(BingoOptions.STARTING_COUNTDOWN_TIME), Math.max(0, gracePeriod - 5)) * BingoReloaded.ONE_SECOND;
-        spawnCoordinator.teleportPlayersToStart(session, teamManager.getActiveTeams(), platformLifetime);
+        int platformSize = config.get(BingoOptions.STARTING_PLATFORM_RADIUS);
+        int platformSpread = config.get(BingoOptions.STARTING_PLATFORM_SPREAD);
+        spawnCoordinator.teleportPlayersToStart(session, teamManager.getActiveTeams(), platformLifetime, platformSize, platformSpread);
     }
 
     /**
@@ -715,7 +717,7 @@ public class BingoGame implements GamePhase
 
         return EventResult.IGNORE;
     }
-    
+
     public void updateCardForPlayers() {
         teamManager.getParticipants().stream()
                 .filter(BingoParticipant::inSession)
