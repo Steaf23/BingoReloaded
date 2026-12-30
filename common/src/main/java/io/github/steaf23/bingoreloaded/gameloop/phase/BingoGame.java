@@ -537,12 +537,7 @@ public class BingoGame implements GamePhase
         scoreboard.updateTeamScores();
         BingoReloaded.gameDisplay().update(server, scoreboard);
 
-		teamManager.getParticipants().stream()
-                .filter(BingoParticipant::inSession)
-                .forEach(other -> {
-                    session.getGameManager().getRuntime().getClientManager().updateCard(other.sessionPlayer().get(), other.getCard().orElse(null));
-                });
-
+        updateCardForPlayers();
 
         participant.sessionPlayer().ifPresent(player -> {
             BingoReloaded.incrementPlayerStat(player, BingoStatType.TASKS);
@@ -719,6 +714,14 @@ public class BingoGame implements GamePhase
         }
 
         return EventResult.IGNORE;
+    }
+    
+    public void updateCardForPlayers() {
+        teamManager.getParticipants().stream()
+                .filter(BingoParticipant::inSession)
+                .forEach(other -> {
+                    session.getGameManager().getRuntime().getClientManager().updateCard(other.sessionPlayer().get(), other.getCard().orElse(null));
+                });
     }
 
     public boolean useItemMagnet(PlayerHandle player, GlobalPosition position, List<StackHandle> itemsToDrop) {

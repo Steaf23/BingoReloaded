@@ -143,13 +143,13 @@ public class SetupWizard {
 			.build();
 
 	private static final SetupPage WORLD_NAME_PAGE = SetupPage.builder()
-			.leftText(Component.text("Next Step"), Component.empty())
+			.leftText(Component.text("Next"), Component.empty())
 			.addBody(Component.text("Please enter the name of an existing world/ dimension that will be used to play Bingo in."))
 			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing game world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, null)))
 			.build();
 
 	private static final SetupPage LOBBY_NAME_PAGE = SetupPage.builder()
-			.leftText(Component.text("Next Step"), Component.empty())
+			.leftText(Component.text("Next"), Component.empty())
 			.addBody(Component.text("Please enter the name of an existing world/ dimension that will be used to host the Bingo lobby."))
 			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing lobby world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, null)))
 			.build();

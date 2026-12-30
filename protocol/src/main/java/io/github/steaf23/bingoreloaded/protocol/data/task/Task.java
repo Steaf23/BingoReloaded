@@ -2,7 +2,7 @@ package io.github.steaf23.bingoreloaded.protocol.data.task;
 
 import io.github.steaf23.bingoreloaded.protocol.codec.ByteCodec;
 
-public record Task(TaskDefinition task, TaskCompletion completion, int requiredAmount) {
+public record Task(TaskDefinition task, TaskCompletion completion, int requiredAmount, int progress) {
 
 	public record TaskCompletion(boolean completed, String completedByPlayer, String completedByTeam, int teamColor) {
 
@@ -19,6 +19,7 @@ public record Task(TaskDefinition task, TaskCompletion completion, int requiredA
 				}
 				TaskDefinition.CODEC.encode(buf, task.task());
 				ByteCodec.INT.encode(buf, task.requiredAmount());
+				ByteCodec.INT.encode(buf, task.progress());
 
 			}, (buf) -> {
 				boolean completed = ByteCodec.BOOL.decode(buf);
@@ -34,7 +35,8 @@ public record Task(TaskDefinition task, TaskCompletion completion, int requiredA
 
 				TaskDefinition task = TaskDefinition.CODEC.decode(buf);
 				int requiredAmount = ByteCodec.INT.decode(buf);
-				return new Task(task, completion, requiredAmount);
+				int progress = ByteCodec.INT.decode(buf);
+				return new Task(task, completion, requiredAmount, progress);
 			});
 
 	public boolean isCompleted() {

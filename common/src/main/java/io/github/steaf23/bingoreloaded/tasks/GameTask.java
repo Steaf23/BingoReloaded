@@ -29,210 +29,207 @@ import java.io.IOException;
 import java.util.Optional;
 import java.util.UUID;
 
-public class GameTask
-{
-    public static final DataStorageSerializer<GameTask> SERIALIZER = DataStorageSerializer.of(
+public class GameTask {
+
+	public static final DataStorageSerializer<GameTask> SERIALIZER = DataStorageSerializer.of(
 			(storage, value) -> {
-                storage.setBoolean("voided", value.isVoided());
-                storage.setUUID("completed_by", value.getCompletedByPlayer().isPresent() ? value.getCompletedByPlayer().get().getId() : null);
-                storage.setLong("completed_at", value.completedAt);
-                storage.setSerializable("task", TaskData.SERIALIZER, value.data());
-            }, storage -> {
-                boolean voided = storage.getBoolean("voided", false);
-                UUID completedByUUID = storage.getUUID("completed_by");
-                long timeStr = storage.getLong("completed_at", -1L);
-                TaskData data = storage.getSerializable("task", TaskData.SERIALIZER);
-                GameTask task = new GameTask(data);
+				storage.setBoolean("voided", value.isVoided());
+				storage.setUUID("completed_by", value.getCompletedByPlayer().isPresent() ? value.getCompletedByPlayer().get().getId() : null);
+				storage.setLong("completed_at", value.completedAt);
+				storage.setInt("progress", value.progress);
+				storage.setSerializable("task", TaskData.SERIALIZER, value.data());
+			}, storage -> {
+				boolean voided = storage.getBoolean("voided", false);
+				UUID completedByUUID = storage.getUUID("completed_by");
+				long timeStr = storage.getLong("completed_at", -1L);
+				int progress = storage.getInt("progress", 0);
+				TaskData data = storage.getSerializable("task", TaskData.SERIALIZER);
+				GameTask task = new GameTask(data);
 
-                task.setVoided(voided);
-                task.completedAt = timeStr;
-                //TODO: implement completedBy deserialization (need access to teamManager to get participant object).
+				task.setVoided(voided);
+				task.completedAt = timeStr;
+				task.progress = progress;
+				//TODO: implement completedBy deserialization (need access to teamManager to get participant object).
 
-                return task;
-            });
+				return task;
+			});
 
-    private BingoParticipant completedBy;
-    private BingoTeam completedByTeam;
-    public long completedAt;
-    private boolean voided;
-    private int progress;
-    private TaskData data;
+	private BingoParticipant completedBy;
+	private BingoTeam completedByTeam;
+	public long completedAt;
+	private boolean voided;
+	private int progress;
+	private TaskData data;
 
-    public GameTask(@NotNull TaskData data)
-    {
-        this.data = data;
-        this.completedBy = null;
-        this.completedByTeam = null;
-        this.voided = false;
-        this.completedAt = -1L;
-    }
+	public GameTask(@NotNull TaskData data) {
+		this.data = data;
+		this.completedBy = null;
+		this.completedByTeam = null;
+		this.voided = false;
+		this.completedAt = -1L;
+	}
 
-    public void setData(TaskData data) {
-        this.data = data;
-        setProgress(0);
-    }
+	public void setData(TaskData data) {
+		this.data = data;
+		setProgress(0);
+	}
 
-    public TaskData data() {
-        return data;
-    }
+	public TaskData data() {
+		return data;
+	}
 
-    public void setVoided(boolean value)
-    {
-        if (isCompleted())
-            return;
+	public void setVoided(boolean value) {
+		if (isCompleted())
+			return;
 
-        voided = value;
-    }
+		voided = value;
+	}
 
-    public void setProgress(int progress) {
-        this.progress = progress;
-    }
+	public void setProgress(int progress) {
+		this.progress = progress;
+	}
 
-    public int progress() {
-        return this.progress;
-    }
+	public int progress() {
+		return this.progress;
+	}
 
-    public boolean isVoided()
-    {
-        return voided;
-    }
+	public boolean isVoided() {
+		return voided;
+	}
 
-    public boolean isCompleted()
-    {
-        return completedBy != null || completedByTeam != null;
-    }
+	public boolean isCompleted() {
+		return completedBy != null || completedByTeam != null;
+	}
 
-    public ItemTemplate toItem(CardDisplayInfo displayInfo)
-    {
-        TaskFormatting formatting = displayInfo.formatting();
-        ItemTemplate item;
-        // Step 1: create the item and put the new name, description and material on it.
-        if (isVoided()) // VOIDED TASK
-        {
-            item = new ItemTemplate(ItemType.of("structure_void"), null);
-            Component[] addedDesc = BingoMessage.VOIDED.asMultiline(Style.style(NamedTextColor.DARK_GRAY));
+	public ItemTemplate toItem(CardDisplayInfo displayInfo) {
+		TaskFormatting formatting = displayInfo.formatting();
+		ItemTemplate item;
+		// Step 1: create the item and put the new name, description and material on it.
+		if (isVoided()) // VOIDED TASK
+		{
+			item = new ItemTemplate(ItemType.of("structure_void"), null);
+			Component[] addedDesc = BingoMessage.VOIDED.asMultiline(Style.style(NamedTextColor.DARK_GRAY));
 
-            item.setName(getName(formatting));
-            item.setLore(addedDesc);
-            item.setGlowing(true);
-        }
-        else if (isCompleted()) // COMPLETED TASK
-        {
-            ItemType completeMaterial = ItemType.of("barrier");
+			item.setName(getName(formatting));
+			item.setLore(addedDesc);
+			item.setGlowing(true);
+		} else if (isCompleted()) // COMPLETED TASK
+		{
+			ItemType completeMaterial = ItemType.of("barrier");
 
-            String timeString = GameTimer.getTimeAsString(completedAt);
+			String timeString = GameTimer.getTimeAsString(completedAt);
 
-            Component[] desc = BingoMessage.COMPLETED_LORE.asMultiline(NamedTextColor.DARK_PURPLE,
-                    completedBy.getDisplayName()
-                            .color(completedBy.getTeam().map(BingoTeam::getColor).orElse(NamedTextColor.WHITE))
-                            .decorate(TextDecoration.BOLD)
-                            .decorate(TextDecoration.ITALIC),
-                    Component.text(timeString)
-                            .color(NamedTextColor.GOLD)
-                            .decorate(TextDecoration.ITALIC),
-                    Component.object(ObjectContents.playerHead(completedBy.getId())).color(NamedTextColor.WHITE));
+			Component[] desc = BingoMessage.COMPLETED_LORE.asMultiline(NamedTextColor.DARK_PURPLE,
+					completedBy.getDisplayName()
+							.color(completedBy.getTeam().map(BingoTeam::getColor).orElse(NamedTextColor.WHITE))
+							.decorate(TextDecoration.BOLD)
+							.decorate(TextDecoration.ITALIC),
+					Component.text(timeString)
+							.color(NamedTextColor.GOLD)
+							.decorate(TextDecoration.ITALIC),
+					Component.object(ObjectContents.playerHead(completedBy.getId())).color(NamedTextColor.WHITE));
 
-            item = new ItemTemplate(completeMaterial, getName(formatting), desc);
-        }
-        else // DEFAULT TASK
-        {
-            item = new ItemTemplate(icon(displayInfo), getName(formatting), data.getItemDescription(formatting)).setDummy(true);
-            item.setAmount(data.getRequiredAmount());
-        }
+			item = new ItemTemplate(completeMaterial, getName(formatting), desc);
+		} else // DEFAULT TASK
+		{
+			item = new ItemTemplate(icon(displayInfo), getName(formatting), data.getItemDescription(formatting))
+					.setDummy(true);
+			if (data.getRequiredAmount() > 1 && data.getType() == TaskData.TaskType.STATISTIC) {
+				item.addDescription("progress", -1, Component.text(
+						ProgressHelper.progressToPresentation(data, progress()) +
+								"/" +
+								ProgressHelper.countToPresentation(data, data.getRequiredAmount()))
+						.append(data.progressSuffix()));
+			}
+			item.setAmount(data.getRequiredAmount());
+		}
 
-        // STEP 2: Add additional stuff like pdc data and glowing effect.
+		// STEP 2: Add additional stuff like pdc data and glowing effect.
 
-        TagDataStorage storage = new TagDataStorage();
-        GameTask.SERIALIZER.toDataStorage(storage, this);
-        item.setExtraData(storage);
+		TagDataStorage storage = new TagDataStorage();
+		GameTask.SERIALIZER.toDataStorage(storage, this);
+		item.setExtraData(storage);
 
-        if ((data.shouldItemGlow() || isCompleted()) && !isVoided())
-        {
-            item.setGlowing(true);
-        }
+		if ((data.shouldItemGlow() || isCompleted()) && !isVoided()) {
+			item.setGlowing(true);
+		}
 
-        item.setMaxStackSize(64);
-        return item;
-    }
+		item.setMaxStackSize(64);
+		return item;
+	}
 
-    public static @Nullable GameTask fromItem(StackHandle in)
-    {
-        TagDataStorage store = in.getStorage();
+	public static @Nullable GameTask fromItem(StackHandle in) {
+		TagDataStorage store = in.getStorage();
 		return store.toSerializable(GameTask.SERIALIZER);
-    }
+	}
 
-    public static Key getTaskDataKey(String property)
-    {
-        return BingoReloaded.resourceKey("task." + property);
-    }
+	public static Key getTaskDataKey(String property) {
+		return BingoReloaded.resourceKey("task." + property);
+	}
 
-    public boolean complete(BingoParticipant participant, long gameTime)
-    {
-        if (isCompleted() || isVoided())
-            return false;
+	public boolean complete(BingoParticipant participant, long gameTime) {
+		if (isCompleted() || isVoided())
+			return false;
 
-        completedByTeam = participant.getTeam().orElse(null);
-        completedBy = participant;
-        completedAt = gameTime;
-        return true;
-    }
+		completedByTeam = participant.getTeam().orElse(null);
+		completedBy = participant;
+		completedAt = gameTime;
+		return true;
+	}
 
-    public GameTask copy()
-    {
-        return new GameTask(data);
-    }
+	public GameTask copy() {
+		return new GameTask(data);
+	}
 
-    public Optional<BingoParticipant> getCompletedByPlayer() {
-        return Optional.ofNullable(completedBy);
-    }
+	public Optional<BingoParticipant> getCompletedByPlayer() {
+		return Optional.ofNullable(completedBy);
+	}
 
-    public Optional<BingoTeam> getCompletedByTeam() {
-        return Optional.ofNullable(completedByTeam);
-    }
+	public Optional<BingoTeam> getCompletedByTeam() {
+		return Optional.ofNullable(completedByTeam);
+	}
 
-    public boolean isCompletedByTeam(@NotNull BingoTeam team) {
-        return team.equals(completedByTeam);
-    }
+	public boolean isCompletedByTeam(@NotNull BingoTeam team) {
+		return team.equals(completedByTeam);
+	}
 
-    public Component getName(TaskFormatting formatting) {
-        if (isVoided())
-        {
-            TextComponent.Builder nameBuilder = Component.text()
-                    .color(NamedTextColor.DARK_GRAY).decorate(TextDecoration.STRIKETHROUGH);
-            nameBuilder.append(Component.text("A").decorate(TextDecoration.OBFUSCATED));
-            nameBuilder.append(data.getName(formatting).color(NamedTextColor.DARK_GRAY));
-            nameBuilder.append(Component.text("A").decorate(TextDecoration.OBFUSCATED));
-            return nameBuilder.build();
-        }
-        else if (isCompleted()) {
-            TextComponent.Builder nameBuilder = Component.text()
-                    .color(NamedTextColor.GRAY).decorate(TextDecoration.STRIKETHROUGH);
-            nameBuilder.append(data.getName(formatting));
-            return nameBuilder.build();
-        }
-        else {
-            return data.getName(formatting);
-        }
-    }
+	public Component getName(TaskFormatting formatting) {
+		if (isVoided()) {
+			TextComponent.Builder nameBuilder = Component.text()
+					.color(NamedTextColor.DARK_GRAY).decorate(TextDecoration.STRIKETHROUGH);
+			nameBuilder.append(Component.text("A").decorate(TextDecoration.OBFUSCATED));
+			nameBuilder.append(data.getName(formatting).color(NamedTextColor.DARK_GRAY));
+			nameBuilder.append(Component.text("A").decorate(TextDecoration.OBFUSCATED));
+			return nameBuilder.build();
+		} else if (isCompleted()) {
+			TextComponent.Builder nameBuilder = Component.text()
+					.color(NamedTextColor.GRAY).decorate(TextDecoration.STRIKETHROUGH);
+			nameBuilder.append(data.getName(formatting));
+			return nameBuilder.build();
+		} else {
+			return data.getName(formatting);
+		}
+	}
 
-    public ItemType icon(CardDisplayInfo displayInfo) {
-        return data.getDisplayMaterial(displayInfo);
-    }
+	public ItemType icon(CardDisplayInfo displayInfo) {
+		return data.getDisplayMaterial(displayInfo);
+	}
 
-    public TaskData.TaskType taskType() {
-        return data.getType();
-    }
+	public TaskData.TaskType taskType() {
+		return data.getType();
+	}
 
-    public Task asProtocolTask() {
+	public Task asProtocolTask() {
 		try {
 			return new Task(TaskDefinitionProtocol.taskDefinition(data),
-                    new Task.TaskCompletion(
-                            isCompleted(),
-                            getCompletedByPlayer().map(BingoParticipant::getName).orElse(""),
-                            getCompletedByTeam().map(BingoTeam::toString).orElse(""),
-                            getCompletedByTeam().map(BingoTeam::getColor).orElse(NamedTextColor.WHITE).value()),
-                            data().getRequiredAmount());
-	    } catch (IOException e) {
+					new Task.TaskCompletion(
+							isCompleted(),
+							getCompletedByPlayer().map(BingoParticipant::getName).orElse(""),
+							getCompletedByTeam().map(BingoTeam::toString).orElse(""),
+							getCompletedByTeam().map(BingoTeam::getColor).orElse(NamedTextColor.WHITE).value()),
+					data().getRequiredAmount(),
+					ProgressHelper.progressToCount(data(), progress()));
+		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}
 	}

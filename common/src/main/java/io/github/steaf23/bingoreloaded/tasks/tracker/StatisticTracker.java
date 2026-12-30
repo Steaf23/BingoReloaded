@@ -3,7 +3,6 @@ package io.github.steaf23.bingoreloaded.tasks.tracker;
 import io.github.steaf23.bingoreloaded.gameloop.phase.BingoGame;
 import io.github.steaf23.bingoreloaded.lib.api.statistics.StatisticHandle;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
-import io.github.steaf23.bingoreloaded.player.BingoPlayer;
 import io.github.steaf23.bingoreloaded.tasks.data.StatisticTask;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,23 +18,13 @@ public class StatisticTracker {
 		this.statistics = new ArrayList<>();
 	}
 
-	public double getProgressLeft(BingoPlayer player, StatisticHandle statistic) {
-		List<StatisticProgress> statProgress = statistics.stream().filter(progress ->
-				progress.getParticipant().equals(player) && progress.getStatistic().equals(statistic)).toList();
-
-		if (statProgress.size() != 1)
-			return Double.MAX_VALUE;
-
-		return statProgress.getFirst().getProgressLeft();
-	}
-
-	public void addStatistic(StatisticTask statTask, BingoParticipant participant, Consumer<StatisticProgress> completedCallback) {
+	public void addStatistic(StatisticTask statTask, BingoParticipant participant, Consumer<StatisticProgress> updateCallback) {
 		if (statistics.stream().anyMatch(progress ->
 				progress.getParticipant().equals(participant) && progress.getStatistic().equals(statTask.statistic())))
 			return;
 
 		setPlayerStatistic(statTask.statistic(), participant, 0);
-		statistics.add(new StatisticProgress(statTask.statistic(), participant, statTask.count(), completedCallback));
+		statistics.add(new StatisticProgress(statTask.statistic(), statTask.countToProgressMultiplier(), participant, statTask.count(), updateCallback));
 	}
 
 	public void removeStatistic(StatisticTask task) {

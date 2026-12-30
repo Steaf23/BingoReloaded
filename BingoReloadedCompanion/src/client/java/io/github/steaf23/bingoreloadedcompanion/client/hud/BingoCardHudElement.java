@@ -138,7 +138,7 @@ public class BingoCardHudElement implements HudElement {
 			return;
 		}
 
-		int spacing = 6;
+		int spacing = 8;
 		int startOffsetX = tasksRect.x();
 		int startOffsetY = tasksRect.y();
 
@@ -249,7 +249,11 @@ public class BingoCardHudElement implements HudElement {
 		if (!preview) {
 			// Lastly draw the required amount of the task.
 			Font textRenderer = Minecraft.getInstance().font;
-			drawContext.itemDecorations(textRenderer, stack, taskX, taskY);
+			if (stack.count() > 1 && !task.isCompleted() && task.progress() > 0) {
+				drawContext.text(textRenderer, task.progress() + "/" + stack.count(), taskX - 2, taskY + 9, 0xffffffff, true);
+			} else {
+				drawContext.itemDecorations(textRenderer, stack, taskX, taskY);
+			}
 		}
 	}
 

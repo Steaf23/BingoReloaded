@@ -91,7 +91,22 @@ public interface TaskData {
 
 	ItemType getDisplayMaterial(CardDisplayInfo context);
 
+	/**
+	 * @return pre-multiplied required count to complete this task. Use the progress multiplier to estimate the actual required amount.
+	 */
 	int getRequiredAmount();
+
+	default int countToProgressMultiplier() {
+		return 1;
+	}
+
+	default int presentationToProgressMultiplier() {
+		return 1;
+	}
+
+	default Component progressSuffix() {
+		return Component.empty();
+	}
 
 	/**
 	 * @return Copy with the new amount.

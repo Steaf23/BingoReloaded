@@ -129,6 +129,33 @@ public record StatisticTask(StatisticHandle statistic, int count, Set<String> ta
 	}
 
 	@Override
+	public int countToProgressMultiplier() {
+		return switch (statistic.type().category()) {
+			case TRAVEL -> 1000;
+			case DAMAGE -> 20; // statistics value shows in 1/10 of a damage point. 2 damage points == 1 heart.
+			default -> 1;
+		};
+	}
+
+	@Override
+	public int presentationToProgressMultiplier() {
+		return switch (statistic.type().category()) {
+			case TRAVEL -> 100;
+			case DAMAGE -> 20; // statistics value shows in 1/10 of a damage point. 2 damage points == 1 heart.
+			default -> 1;
+		};
+	}
+
+	@Override
+	public Component progressSuffix() {
+		return switch (statistic.type().category()) {
+			case TRAVEL -> Component.text(" ").append(Component.translatable("soundCategory.block"));
+			case DAMAGE -> Component.object(ObjectContents.sprite(Key.key("gui"), Key.key("hud/heart/full"))); // statistics value shows in 1/10 of a damage point. 2 damage points == 1 heart.
+			default -> Component.empty();
+		};
+	}
+
+	@Override
 	public TaskData setRequiredAmount(int newAmount) {
 		return new StatisticTask(statistic, newAmount, tags);
 	}

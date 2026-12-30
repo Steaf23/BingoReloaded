@@ -15,6 +15,7 @@ import io.github.steaf23.bingoreloaded.lib.util.ConsoleMessenger;
 import io.github.steaf23.bingoreloaded.lib.util.DebugLogger;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.tasks.GameTask;
+import io.github.steaf23.bingoreloaded.tasks.ProgressHelper;
 import io.github.steaf23.bingoreloaded.tasks.data.AdvancementTask;
 import io.github.steaf23.bingoreloaded.tasks.data.ItemTask;
 import io.github.steaf23.bingoreloaded.tasks.data.StatisticTask;
@@ -119,7 +120,7 @@ public class TaskProgressTracker
 //                }
 
                 // the stat tracker will reset progress to 0 for every statistic added.
-                statisticTracker.addStatistic(statisticTask, participant, this::onBingoStatisticCompleted);
+                statisticTracker.addStatistic(statisticTask, participant, this::onBingoStatisticUpdated);
             }
             // No progress to reset for item tasks
 
@@ -161,8 +162,8 @@ public class TaskProgressTracker
         });
     }
 
-    public void onBingoStatisticCompleted(final StatisticProgress completedStat) {
-        BingoParticipant participant = getValidParticipant(completedStat.getParticipant());
+    public void onBingoStatisticUpdated(final StatisticProgress stat) {
+        BingoParticipant participant = getValidParticipant(stat.getParticipant());
         if (participant == null) {
             return;
         }
@@ -174,14 +175,16 @@ public class TaskProgressTracker
             if (task.taskType() != TaskData.TaskType.STATISTIC) {
                 return false;
             }
-            StatisticHandle statistic = completedStat.getStatistic();
+            StatisticHandle statistic = stat.getStatistic();
             StatisticTask data = (StatisticTask) task.data();
 
             if (!data.statistic().equals(statistic)) {
                 return false;
             }
 
-            progress.setProgress(data.getRequiredAmount());
+            progress.setProgress(data.getRequiredAmount() - ProgressHelper.progressToCount(data, stat.getProgressLeft()));
+            task.setProgress(ProgressHelper.getRequiredProgress(data) - stat.getProgressLeft());
+            game.updateCardForPlayers();
             return tryCompleteTask(task, progress);
         });
     }

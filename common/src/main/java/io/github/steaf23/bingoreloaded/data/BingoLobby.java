@@ -1,15 +1,39 @@
 package io.github.steaf23.bingoreloaded.data;
 
+import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.lib.api.GlobalPosition;
-import io.github.steaf23.bingoreloaded.lib.data.core.DataStorageSerializer;
+import io.github.steaf23.bingoreloaded.lib.data.core.DataAccessor;
+import org.jetbrains.annotations.Nullable;
 
-public record BingoLobby(GlobalPosition spawnPosition) {
+public class BingoLobbyData {
+	private final DataAccessor data = BingoReloaded.getDataAccessor("data/lobby");
 
-	public static final DataStorageSerializer<BingoLobby> SERIALIZER = DataStorageSerializer.of(
-			(storage, value) -> {
-				storage.setGlobalPosition("spawn", value.spawnPosition());
-			}, storage -> {
-				GlobalPosition spawn = storage.getGlobalPosition("spawn");
-				return new BingoLobby(spawn);
-			});
+
+	public boolean isEnabled() {
+		return data.getBoolean("enabled", false);
+	}
+
+	public void create(GlobalPosition location) {
+		data.setSerializable("lobby", BingoLobby.SERIALIZER, new BingoLobby(location));
+		data.setBoolean("enabled", true);
+		data.saveChanges();
+	}
+
+	public void remove() {
+		if (!isEnabled()) {
+			return;
+		}
+
+		data.setBoolean("enabled", false);
+		data.erase("lobby");
+		data.saveChanges();
+	}
+
+	public @Nullable BingoLobby getCreatedLobby() {
+		if (!isEnabled()) {
+			return null;
+		}
+
+		return data.getSerializable("lobby", BingoLobby.SERIALIZER);
+	}
 }
