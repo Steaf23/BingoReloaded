@@ -7,11 +7,14 @@ import io.github.steaf23.bingoreloaded.lib.api.item.StackHandlePaper;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformServer;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.lib.util.DebugLogger;
+import io.papermc.paper.persistence.PersistentDataKey;
 import net.kyori.adventure.key.Key;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Collection;
+import java.util.Optional;
 
 public class WorldHandlePaper implements WorldHandle {
 
@@ -102,6 +105,43 @@ public class WorldHandlePaper implements WorldHandle {
 	@Override
 	public void dropItem(StackHandle item, GlobalPosition location) {
 		world.dropItem(PaperApiHelper.locationFromWorldPos(this, location), ((StackHandlePaper)item).handle());
+	}
+
+	@SuppressWarnings("PatternValidation")
+	@Override
+	public Optional<GlobalPosition> getSavedPosition(Key nameKey) {
+		var container = world.getPersistentDataContainer().get(PersistentDataKey.of(nameKey, PersistentDataType.TAG_CONTAINER));
+		if (container == null) {
+			return Optional.empty();
+		}
+		Double x = container.get(PersistentDataKey.of(Key.key("x"), PersistentDataType.DOUBLE));
+		Double y = container.get(PersistentDataKey.of(Key.key("y"), PersistentDataType.DOUBLE));
+		Double z = container.get(PersistentDataKey.of(Key.key("z"), PersistentDataType.DOUBLE));
+		String dimension = container.get(PersistentDataKey.of(Key.key("dimension"), PersistentDataType.STRING));
+		Double pitch = container.get(PersistentDataKey.of(Key.key("pitch"), PersistentDataType.DOUBLE));
+		Double yaw = container.get(PersistentDataKey.of(Key.key("yaw"), PersistentDataType.DOUBLE));
+
+		if (x == null || y == null || z == null || dimension == null || pitch == null || yaw == null) {
+			return Optional.empty();
+		}
+		return Optional.of(new GlobalPosition(Key.key(dimension), x, y, z, pitch, yaw));
+	}
+
+	@Override
+	public void savePosition(Key nameKey, GlobalPosition pos) {
+		var container = world.getPersistentDataContainer().getAdapterContext().newPersistentDataContainer();
+		container.set(PersistentDataKey.of(Key.key("x"), PersistentDataType.DOUBLE), pos.x());
+		container.set(PersistentDataKey.of(Key.key("y"), PersistentDataType.DOUBLE), pos.y());
+		container.set(PersistentDataKey.of(Key.key("z"), PersistentDataType.DOUBLE), pos.z());
+		container.set(PersistentDataKey.of(Key.key("dimension"), PersistentDataType.STRING), pos.dimension().asString());
+		container.set(PersistentDataKey.of(Key.key("pitch"), PersistentDataType.DOUBLE), pos.pitch());
+		container.set(PersistentDataKey.of(Key.key("yaw"), PersistentDataType.DOUBLE), pos.yaw());
+		world.getPersistentDataContainer().set(PersistentDataKey.of(nameKey, PersistentDataType.TAG_CONTAINER), container);
+	}
+
+	@Override
+	public void removeSavedPosition(Key nameKey) {
+		world.getPersistentDataContainer().remove(PersistentDataKey.of(nameKey, PersistentDataType.TAG_CONTAINER));
 	}
 
 	public World handle() {

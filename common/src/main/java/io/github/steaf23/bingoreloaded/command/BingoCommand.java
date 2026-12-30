@@ -7,7 +7,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.api.BingoCommandSource;
-import io.github.steaf23.bingoreloaded.data.BingoLobbyData;
+import io.github.steaf23.bingoreloaded.data.BingoLobby;
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.BingoStatData;
 import io.github.steaf23.bingoreloaded.data.CustomKitData;
@@ -43,12 +43,10 @@ import io.github.steaf23.bingoreloaded.settings.CustomKit;
 import io.github.steaf23.bingoreloaded.settings.PlayerKit;
 import io.github.steaf23.bingoreloaded.tasks.data.ItemTask;
 import io.github.steaf23.bingoreloaded.util.BingoPlayerSender;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -59,12 +57,10 @@ import java.util.function.Predicate;
 public class BingoCommand<Source> extends MappedCommand<Source> {
 
 	private final BingoConfigurationData config;
-	private final BingoLobbyData lobbyData;
 
 	public BingoCommand(BingoConfigurationData config, Settings<Source> settings) {
 		super("bingo", List.of("bingo.player"), settings);
 		this.config = config;
-		this.lobbyData = new BingoLobbyData();
 
 		execute(this::bingo);
 
@@ -552,9 +548,9 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 	}
 
 	public int checkLobby(BingoCommandSource source) {
+		BingoLobby lobbyData = source.gameManager().getLobbyData();
 		if (!(source.user() instanceof PlayerHandle player)) {
-			if (lobbyData.getCreatedLobby() != null) {
-				GlobalPosition lobbyPos = lobbyData.getCreatedLobby().spawnPosition();
+			lobbyData.getCreatedLobby().ifPresentOrElse(lobbyPos -> {
 				source.user().sendMessage(MessageParser.MINI_BUILDER.deserialize(
 						"The lobby is created in world '<yellow>" + lobbyPos.dimension() + "</yellow>' at position <green>[" +
 								lobbyPos.blockX() + ", " + lobbyPos.blockY() + ", " + lobbyPos.blockZ() + "]</green>"
@@ -564,16 +560,15 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 							"The lobby is disabled in the config, change <yellow>teleportToLobbyAfterGame.enabled</yellow> to <green>true</green> to use the created lobby."
 					));
 				}
-			} else {
+			}, () -> {
 				source.user().sendMessage(MessageParser.MINI_BUILDER.deserialize(
 						"There is no lobby created yet, create one in-game using <red>/bingo lobby create</red>"
 				));
-			}
+			});
 			return Command.SINGLE_SUCCESS;
 		}
 
-		if (lobbyData.getCreatedLobby() != null) {
-			GlobalPosition lobbyPos = lobbyData.getCreatedLobby().spawnPosition();
+		lobbyData.getCreatedLobby().ifPresentOrElse(lobbyPos -> {
 			Component message = BingoMessage.createHoverSuggestMessage(
 					MessageParser.MINI_BUILDER.deserialize("The lobby is created in world '<yellow>" + lobbyPos.dimension() + "</yellow>' at position "),
 					MessageParser.MINI_BUILDER.deserialize("<green>[" + lobbyPos.blockX() + ", " + lobbyPos.blockY() + ", " + lobbyPos.blockZ() + "]</green>"),
@@ -585,28 +580,43 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 						"The lobby is disabled in the config, change <yellow>teleportToLobbyAfterGame.enabled</yellow> to <green>true</green> to use the created lobby."
 				), player);
 			}
-		} else {
+		}, () -> {
 			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
 					"There is no lobby created yet, create one in-game using <red>/bingo lobby create</red>"
 			), player);
-			Key lobby = lobbyWorldKey();
-			if (!player.world().key().equals(lobby)) {
+			source.gameManager().lobbyWorld().ifPresentOrElse(lobby -> {
+				if (!player.world().key().equals(lobby.key())) {
+					BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
+							"<red>However, the world you are currently in (<yellow>" + player.world().key() + "</yellow>) does not allow a lobby.</red>\n" +
+									"<gray>You can only create a lobby in <green>" + lobby.key() + "</green></gray>"
+					), player);
+				}
+			}, () -> {
 				BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
-						"<red>However, the world you are currently in (<yellow>" + player.world().key() + "</yellow>) does not allow a lobby.</red>\n" +
-								"<gray>You can only create a lobby in <green>" + lobbyWorldKey() + "</green></gray>"
+						"<red>However, your setup does not allow a physical lobby world to be used, so no lobby position can be set.</red>\n" +
+								"<gray>Use <green>/bingo setup</green> to be able to set a lobby position</gray>"
 				), player);
-			}
-		}
+			});
+		});
 		return Command.SINGLE_SUCCESS;
 	}
 
 	public int createLobby(BingoCommandSource source, PlayerHandle player) {
-		Key lobby = lobbyWorldKey();
-		if (!player.world().key().equals(lobby)) {
+		source.gameManager().lobbyWorld().ifPresentOrElse(lobby -> {
+			if (!player.world().key().equals(lobby.key())) {
+				BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
+						"<red>The world you are currently in (<yellow>" + player.world().key() + "</yellow>) does not allow a lobby.</red>\n" +
+								"<gray>You can only create a lobby in <green>" + lobby.key() + "</green></gray>"
+				), player);
+			}
+		}, () -> {
 			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize(
-					"<red>The world you are currently in (<yellow>" + player.world().key() + "</yellow>) does not allow a lobby.</red>\n" +
-							"<gray>You can only create a lobby in <green>" + lobbyWorldKey() + "</green></gray>"
+					"<red>However, your setup does not allow a physical lobby world to be used, so no lobby position can be set.</red>\n" +
+							"<gray>Use <green>/bingo setup</green> to be able to set a lobby position</gray>"
 			), player);
+		});
+
+		if (source.gameManager().lobbyWorld().isEmpty() || !player.world().key().equals(source.gameManager().lobbyWorld().get().key())) {
 			return 0;
 		}
 
@@ -614,7 +624,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		Optional<BingoSession> session = source.getSession();
 		// In multiple, we cannot create a lobby in a bingo world because there should only be one lobby ever.
 		if (this.config.get(BingoOptions.SETUP).maxConcurrentGames() > 1 && session.isPresent() && session.get().usesWorld(player.world())) {
-			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize("<red>Lobby cannot be created in a bingo-world. Please create it in the lobby world as defined by defaultWorldName.</red>"), player);
+			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize("<red>Lobby cannot be created in a bingo-world. Please create it in the lobby world as defined by the lobby world name.</red>"), player);
 			return 0;
 		}
 
@@ -650,11 +660,6 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		});
 		return Command.SINGLE_SUCCESS;
 	}
-
-	public @Nullable Key lobbyWorldKey() {
-		return config.get(BingoOptions.SETUP).lobbyWorldKey().orElse(null);
-	}
-
 
 	public void addSessionSubAction(String name, BiFunction<BingoCommandSource, BingoSession, Integer> action) {
 		then(literal(name)

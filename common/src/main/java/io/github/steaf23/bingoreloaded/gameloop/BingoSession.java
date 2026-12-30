@@ -4,7 +4,6 @@ import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.api.BingoEvents;
 import io.github.steaf23.bingoreloaded.api.TeamDisplay;
 import io.github.steaf23.bingoreloaded.data.BingoCardData;
-import io.github.steaf23.bingoreloaded.data.BingoLobby;
 import io.github.steaf23.bingoreloaded.data.BingoMessage;
 import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
@@ -210,22 +209,21 @@ public class BingoSession implements ForwardingAudience
 		int gameRestartTime = config.get(BingoOptions.GAME_RESTART_TIME);
 
 		if (config.get(BingoOptions.TELEPORT_TO_LOBBY_AFTER_GAME)) {
-			BingoLobby lobby = gameManager.getLobbyData().getCreatedLobby();
-			if (lobby != null && lobby.spawnPosition() != null) {
-				double delaySeconds = config.get(BingoOptions.TELEPORT_TO_LOBBY_DELAY);
-				int spread = config.get(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
-				delaySeconds = Math.min(delaySeconds, gameRestartTime);
+            gameManager.getLobbyData().getCreatedLobby().ifPresent(pos -> {
+                double delaySeconds = config.get(BingoOptions.TELEPORT_TO_LOBBY_DELAY);
+                int spread = config.get(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
+                delaySeconds = Math.min(delaySeconds, gameRestartTime);
 
-                allPlayers().forEach(p -> p.setRespawnPoint(lobby.spawnPosition(), true));
+                allPlayers().forEach(p -> p.setRespawnPoint(pos, true));
 
-				if (delaySeconds > 0.0) {
-					gameManager.getServer().taskScheduler().runTask((long) (delaySeconds * BingoReloaded.ONE_SECOND), t -> {
-						teleportPlayersToLobby(lobby, spread);
-					});
-				} else {
-                    teleportPlayersToLobby(lobby, spread);
-				}
-			}
+                if (delaySeconds > 0.0) {
+                    gameManager.getServer().taskScheduler().runTask((long) (delaySeconds * BingoReloaded.ONE_SECOND), t -> {
+                        teleportPlayersToLobby(pos, spread);
+                    });
+                } else {
+                    teleportPlayersToLobby(pos, spread);
+                }
+            });
 		}
 
         addGameToLeaderboard(game, winningTeam);
@@ -525,9 +523,9 @@ public class BingoSession implements ForwardingAudience
         }
     }
 
-    private void teleportPlayersToLobby(BingoLobby lobby, int spread) {
+    private void teleportPlayersToLobby(GlobalPosition position, int spread) {
         allPlayers().forEach(p -> {
-            GlobalPosition pos = BlockBuilder.getRandomPosWithinRange(lobby.spawnPosition(), spread, spread);
+            GlobalPosition pos = BlockBuilder.getRandomPosWithinRange(position, spread, spread);
             p.teleportAsync(pos);
 
             if (phase instanceof PostGamePhase) {

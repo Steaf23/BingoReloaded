@@ -6,6 +6,7 @@ import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import net.kyori.adventure.key.Key;
 
 import java.util.Collection;
+import java.util.Optional;
 
 public interface WorldHandle {
 
@@ -31,4 +32,8 @@ public interface WorldHandle {
 	}
 
 	void dropItem(StackHandle item, GlobalPosition location);
+
+	Optional<GlobalPosition> getSavedPosition(Key nameKey);
+	void savePosition(Key nameKey, GlobalPosition pos);
+	void removeSavedPosition(Key nameKey);
 }

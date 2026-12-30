@@ -3,7 +3,6 @@ package io.github.steaf23.bingoreloaded.gameloop;
 import io.github.steaf23.bingoreloaded.BingoReloaded;
 import io.github.steaf23.bingoreloaded.api.BingoEventListener;
 import io.github.steaf23.bingoreloaded.data.BingoLobby;
-import io.github.steaf23.bingoreloaded.data.BingoLobbyData;
 import io.github.steaf23.bingoreloaded.data.PlayerSerializationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoConfigurationData;
 import io.github.steaf23.bingoreloaded.data.config.BingoOptions;
@@ -61,9 +60,9 @@ public class GameManager {
 	private final PlayerSerializationData playerData;
 	private final BingoEventListener eventListener;
 	private final WorldData worldData;
-	private final BingoLobbyData lobbyData;
 	private final LeaderboardData leaderboard;
-	private WorldHandle lobbyWorld;
+	private BingoLobby lobbyData;
+	private @Nullable WorldHandle lobbyWorld;
 
 	private Set<UUID> teleportingPlayers;
 
@@ -76,7 +75,7 @@ public class GameManager {
 		this.config = config;
 		this.setupOnJoin = !config.get(BingoOptions.SETUP).setupWizardCompleted();
 
-		this.lobbyData = new BingoLobbyData();
+		this.lobbyData = new BingoLobby(null, server);
 		this.leaderboard = new LeaderboardData();
 
 		@Subst("gamemanager:none") String settingsName = config.get(BingoOptions.CUSTOM_WORLD_GENERATION);
@@ -120,6 +119,7 @@ public class GameManager {
 		} else {
 			lobbyWorld = null;
 		}
+		lobbyData = new BingoLobby(lobbyWorld, server);
 
 		if (setup.lobbyMode() == GameSetup.LobbyMode.GAME_WORLD) {
 			createSessionInExistingWorld(setup.lobbyWorldKey().orElseThrow());
@@ -402,7 +402,7 @@ public class GameManager {
 		}
 
 		boolean savePlayerInformation = config.get(BingoOptions.SAVE_PLAYER_INFORMATION);
-		boolean goingToLobbyWorld = config.get(BingoOptions.SETUP).lobbyWorldKey().map(key -> key.equals(targetWorld.key())).orElse(false);
+		boolean goingToLobbyWorld = lobbyWorld != null && lobbyWorld.key().equals(targetWorld.key());
 
 		boolean cancel = false;
 		if (sourceSession.isPresent()) {
@@ -501,8 +501,12 @@ public class GameManager {
 		return eventListener;
 	}
 
-	public BingoLobbyData getLobbyData() {
+	public BingoLobby getLobbyData() {
 		return lobbyData;
+	}
+
+	public Optional<WorldHandle> lobbyWorld() {
+		return Optional.ofNullable(lobbyWorld);
 	}
 
 	public LeaderboardData getLeaderboard() {
@@ -512,12 +516,11 @@ public class GameManager {
 	private void teleportToLobby(PlayerHandle player, @Nullable BingoSession sessionInWorld) {
 		// Teleport players always to the lobby if they haven't played before if the game is not running.
 		if (sessionInWorld == null || !sessionInWorld.isRunning()) {
-			BingoLobby lobby = lobbyData.getCreatedLobby();
-			if (lobby != null && lobby.spawnPosition() != null) {
-				player.setRespawnPoint(lobby.spawnPosition(), true);
+			lobbyData.getCreatedLobby().ifPresent(pos -> {
+				player.setRespawnPoint(pos, true);
 				int spread = config.get(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
-				player.teleportAsync(BlockBuilder.getRandomPosWithinRange(lobby.spawnPosition(), spread, spread));
-			}
+				player.teleportAsync(BlockBuilder.getRandomPosWithinRange(pos, spread, spread));
+			});
 		}
 	}
 }
