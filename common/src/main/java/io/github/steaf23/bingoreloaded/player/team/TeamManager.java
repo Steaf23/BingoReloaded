@@ -1,6 +1,7 @@
 package io.github.steaf23.bingoreloaded.player.team;
 
 import io.github.steaf23.bingoreloaded.data.TeamData;
+import io.github.steaf23.bingoreloaded.gameloop.BingoSession;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.player.BingoParticipant;
 import io.github.steaf23.bingoreloaded.settings.BingoSettings;
@@ -10,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 public interface TeamManager
 {
@@ -35,11 +37,15 @@ public interface TeamManager
     /**
      * Attempts to retrieve the given player as a BingoParticipant.
      * Player does not have to be in the correct session world for this to work.
-     * If this player is not yet participating, an empty optional will be returned instead
+     * If this player is not (yet) participating, an empty optional will be returned instead
      */
     default Optional<BingoParticipant> getPlayerAsParticipant(@NotNull PlayerHandle player) {
+        return getPlayerAsParticipant(player.uniqueId());
+    }
+
+    default Optional<BingoParticipant> getPlayerAsParticipant(@NotNull UUID playerId) {
         for (BingoParticipant participant : getParticipants()) {
-            if (participant.getId().equals(player.uniqueId())) {
+            if (participant.getId().equals(playerId)) {
                 return Optional.of(participant);
             }
         }
@@ -72,6 +78,13 @@ public interface TeamManager
     }
 
     default void handlePlayerLeftSessionWorld(PlayerHandle player) {
+    }
+
+    default void removeMemberFromOtherSessions(BingoSession thisSession, UUID playerId) {
+        thisSession.getGameManager().getSessions().stream()
+                .filter(s -> s != thisSession)
+                .forEach(otherSession -> otherSession.teamManager.getPlayerAsParticipant(playerId)
+                        .ifPresent(otherSession.teamManager::removeMemberFromTeam));
     }
 
 }

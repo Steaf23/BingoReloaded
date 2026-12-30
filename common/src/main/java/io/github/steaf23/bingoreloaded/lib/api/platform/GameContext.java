@@ -15,7 +15,7 @@ public record GameContext(PlatformServer server, BingoReloaded bingo) {
 	}
 
 	public <D> D getConfigOption(ConfigurationOption<D> option) {
-		return bingo.getGameManager().getGameConfig().getOptionValue(option);
+		return bingo.getGameManager().getGameConfig().get(option);
 	}
 
 	public BingoReloadedRuntime runtime() {

@@ -301,6 +301,11 @@ public class PlayerHandleFabric implements PlayerHandle {
 	}
 
 	@Override
+	public void updateCommands() {
+
+	}
+
+	@Override
 	public @NotNull Iterable<? extends Audience> audiences() {
 		return List.of(player);
 	}

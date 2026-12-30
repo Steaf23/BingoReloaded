@@ -24,7 +24,7 @@ public abstract class ConfigurationOption<Data>
     {
         public StringList(List<String> in)
         {
-            this.addAll(in);
+            this.addAll(in.stream().filter(s -> s != null && !s.isBlank()).toList());
         }
     }
 

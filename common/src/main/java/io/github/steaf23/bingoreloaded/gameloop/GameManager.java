@@ -41,7 +41,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -75,17 +74,17 @@ public class GameManager {
 		this.server = server;
 		this.runtime = runtime;
 		this.config = config;
-		this.setupOnJoin = !config.getOptionValue(BingoOptions.SETUP).setupWizardCompleted();
+		this.setupOnJoin = !config.get(BingoOptions.SETUP).setupWizardCompleted();
 
 		this.lobbyData = new BingoLobbyData();
 		this.leaderboard = new LeaderboardData();
 
-		@Subst("gamemanager:none") String settingsName = config.getOptionValue(BingoOptions.CUSTOM_WORLD_GENERATION);
+		@Subst("gamemanager:none") String settingsName = config.get(BingoOptions.CUSTOM_WORLD_GENERATION);
 		Key generationSettings = settingsName.equals("null") ? null : Key.key(settingsName);
 		this.worldData = new WorldData(server, runtime, new WorldData.Options(
 				generationSettings,
-				!config.getOptionValue(BingoOptions.DISABLE_NETHER),
-				!config.getOptionValue(BingoOptions.DISABLE_THE_END))
+				!config.get(BingoOptions.DISABLE_NETHER),
+				!config.get(BingoOptions.DISABLE_THE_END))
 		);
 
 		this.sessions = new HashMap<>();
@@ -94,10 +93,10 @@ public class GameManager {
 		this.teleportingPlayers = new HashSet<>();
 
 		this.eventListener = new BingoEventListener(this,
-				config.getOptionValue(BingoOptions.DISABLE_ADVANCEMENTS),
-				config.getOptionValue(BingoOptions.DISABLE_STATISTICS));
+				config.get(BingoOptions.DISABLE_ADVANCEMENTS),
+				config.get(BingoOptions.DISABLE_STATISTICS));
 
-		if (config.getOptionValue(BingoOptions.CLEAR_DEFAULT_WORLDS)) {
+		if (config.get(BingoOptions.CLEAR_DEFAULT_WORLDS)) {
 			this.worldData.clearWorlds();
 		}
 
@@ -108,7 +107,7 @@ public class GameManager {
 
 	public void setup() {
 		cleanup();
-		GameSetup setup = config.getOptionValue(BingoOptions.SETUP);
+		GameSetup setup = config.get(BingoOptions.SETUP);
 
 		if (setup.lobbyMode() != GameSetup.LobbyMode.VIRTUAL) {
 			if (setup.hasExistingLobbyWorld()) {
@@ -124,17 +123,25 @@ public class GameManager {
 
 		if (setup.lobbyMode() == GameSetup.LobbyMode.GAME_WORLD) {
 			createSessionInExistingWorld(setup.lobbyWorldKey().orElseThrow());
+			ConsoleMessenger.log("Started session in game world " + setup.lobbyWorldKey().orElseThrow().asString());
+			return;
+		}
+		if (!setup.hasPhysicalLobby() && !setup.canPlayMultipleGamesAtOnce()) {
+			createSession(GameSetup.getDefaultWorldKey().value());
+			ConsoleMessenger.log("Created world " + GameSetup.getDefaultWorldKey().asString());
 			return;
 		}
 
-		List<String> worldNames = config.getOptionValue(BingoOptions.DEFAULT_WORLDS);
+		List<String> worldNames = config.get(BingoOptions.DEFAULT_WORLDS);
 		for (int i = 0; i < setup.maxConcurrentGames(); i++) {
 			if (worldNames.size() <= i) {
 				break;
 			}
+			if (worldNames.get(i) == null) {
+				continue;
+			}
 			createSession(worldNames.get(i));
 		}
-
 		ConsoleMessenger.log("Created world(s) " + worldNames);
 	}
 
@@ -148,7 +155,7 @@ public class GameManager {
 			return false;
 		}
 
-		if (sessions.size() >= config.getOptionValue(BingoOptions.SETUP).maxConcurrentGames()) {
+		if (sessions.size() >= config.get(BingoOptions.SETUP).maxConcurrentGames()) {
 			ConsoleMessenger.error("Cannot create Bingo game in world '" + sessionName + ", reached max concurrent game count");
 			return false;
 		}
@@ -185,8 +192,8 @@ public class GameManager {
 			return null;
 		}
 
-		boolean createNether = !getGameConfig().getOptionValue(BingoOptions.DISABLE_NETHER);
-		boolean createTheEnd = !getGameConfig().getOptionValue(BingoOptions.DISABLE_THE_END);
+		boolean createNether = !getGameConfig().get(BingoOptions.DISABLE_NETHER);
+		boolean createTheEnd = !getGameConfig().get(BingoOptions.DISABLE_THE_END);
 
 		if (createNether) {
 			if (nether == null) {
@@ -330,21 +337,25 @@ public class GameManager {
 		return Optional.empty();
 	}
 
-	public Collection<String> getSessionNames() {
+	public List<String> getSessionNames() {
 		return new ArrayList<>(sessions.keySet());
 	}
 
+	public List<BingoSession> getSessions() {
+		return new ArrayList<>(sessions.values());
+	}
+
 	public PlayerSpawnCoordinator createSpawnCoordinator(@Nullable GlobalPosition overridePosition) {
-		int maxTeleport = config.getOptionValue(BingoOptions.TELEPORT_MAX_DISTANCE);
+		int maxTeleport = config.get(BingoOptions.TELEPORT_MAX_DISTANCE);
 		if (overridePosition != null) {
 			return new PlayerSpawnCoordinator(getServer(), new StaticSpawnStrategy(overridePosition), maxTeleport);
 		}
 
-		SpawnStrategy strat = switch (config.getOptionValue(BingoOptions.PLAYER_TELEPORT_STRATEGY)) {
+		SpawnStrategy strat = switch (config.get(BingoOptions.PLAYER_TELEPORT_STRATEGY)) {
 			case ALONE -> new DispersedSpawnStrategy();
 			case TEAM -> new TeamSpawnStrategy();
 			case ALL -> new SharedSpawnStrategy();
-			case GRID -> new GridSpawnStrategy(new TeleportGridData(config.getOptionValue(BingoOptions.TELEPORTATION_GRID), new Random()));
+			case GRID -> new GridSpawnStrategy(new TeleportGridData(config.get(BingoOptions.TELEPORTATION_GRID), new Random()));
 			case NONE -> new NoTeleportStrategy();
 		};
 
@@ -390,8 +401,8 @@ public class GameManager {
 			return EventResult.IGNORE;
 		}
 
-		boolean savePlayerInformation = config.getOptionValue(BingoOptions.SAVE_PLAYER_INFORMATION);
-		boolean goingToLobbyWorld = config.getOptionValue(BingoOptions.SETUP).lobbyWorldKey().map(key -> key.equals(targetWorld.key())).orElse(false);
+		boolean savePlayerInformation = config.get(BingoOptions.SAVE_PLAYER_INFORMATION);
+		boolean goingToLobbyWorld = config.get(BingoOptions.SETUP).lobbyWorldKey().map(key -> key.equals(targetWorld.key())).orElse(false);
 
 		boolean cancel = false;
 		if (sourceSession.isPresent()) {
@@ -420,7 +431,7 @@ public class GameManager {
 
 		if (optionalTarget.isPresent()) {
 			BingoSession targetSession = optionalTarget.get();
-			boolean wasInLobbyWorld = config.getOptionValue(BingoOptions.SETUP).lobbyWorldKey().map(key -> key.equals(player.world().key())).orElse(false);
+			boolean wasInLobbyWorld = config.get(BingoOptions.SETUP).lobbyWorldKey().map(key -> key.equals(player.world().key())).orElse(false);
 			if (savePlayerInformation && sourceSession.isEmpty() && !wasInLobbyWorld) {
 				DebugLogger.addLog("Saving player data as they are entering a session world");
                 // Only save player data if it does not pertain to a bingo world
@@ -459,7 +470,7 @@ public class GameManager {
 			setupOnJoin = false;
 		} else if (BingoReloaded.isAdmin(player) && sendErrorOnJoin) {
 			player.sendMessage(MessageParser.MINI_BUILDER.deserialize("v(<yellow>" + BingoReloaded.getMetaInfo().version() + "</yellow>): <red>Cannot start Bingo Reloaded, something is up with your world setup.</red> 2 common causes: \n" +
-					"<gray>1.</gray> Check if the world name is correctly specified. If your world is named differently from <aqua>" + getGameConfig().getOptionValue(BingoOptions.SETUP).lobbyWorldKey().map(Object::toString).orElse("???") + "</aqua> please edit the config by setting <aqua>defaultWorldName</aqua> to the actual world name." +
+					"<gray>1.</gray> Check if the world name is correctly specified. If your world is named differently from <aqua>" + getGameConfig().get(BingoOptions.SETUP).lobbyWorldKey().map(Object::toString).orElse("???") + "</aqua> please edit the config by setting <aqua>defaultWorldName</aqua> to the actual world name." +
 					"\n<gray>2.</gray> Make sure If you have disabled the nether or the end, please reflect this change in the config by setting <aqua>disableNether/disableTheEnd</aqua> to true."));
 		}
 
@@ -504,7 +515,7 @@ public class GameManager {
 			BingoLobby lobby = lobbyData.getCreatedLobby();
 			if (lobby != null && lobby.spawnPosition() != null) {
 				player.setRespawnPoint(lobby.spawnPosition(), true);
-				int spread = config.getOptionValue(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
+				int spread = config.get(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
 				player.teleportAsync(BlockBuilder.getRandomPosWithinRange(lobby.spawnPosition(), spread, spread));
 			}
 		}

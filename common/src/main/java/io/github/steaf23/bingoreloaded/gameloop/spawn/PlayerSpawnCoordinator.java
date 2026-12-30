@@ -62,7 +62,7 @@ public class PlayerSpawnCoordinator {
 
 		GlobalPosition playerLocation = BlockBuilder.getRandomPosWithinRange(to, spread, spread);
 		playerLocation.moveYBlocks(5);
-		player.teleportAsync(playerLocation);
+		player.teleportBlocking(playerLocation);
 
 		GlobalPosition spawnLocation = to.clone().moveYBlocks(2);
 		player.setRespawnPoint(spawnLocation, true);

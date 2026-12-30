@@ -169,7 +169,7 @@ public class BasicTeamManager implements TeamManager {
         return success;
     }
 
-    public boolean removeMemberFromTeam(@Nullable BingoParticipant player, boolean clearEmptyTeams) {
+    private boolean removeMemberFromTeam(@Nullable BingoParticipant player, boolean clearEmptyTeams) {
         if (player == null) return false;
 
         BingoTeam team = player.getTeam().orElse(null);
@@ -224,6 +224,8 @@ public class BasicTeamManager implements TeamManager {
 
         // We can only clear empty teams once we added the participant to the new team.
         removeMemberFromTeam(participant, false);
+        removeMemberFromOtherSessions(session, participant.getId());
+
         // If after trying to remove the participant from the teams, the participant count did not change, it means the player was not part of a team already
         if (participantCount == getParticipantCount() && participantCount >= getTotalParticipantCapacity()) {
             ConsoleMessenger.log(Component.text("All teams are full! (" + getParticipantCount() + "/" + getTotalParticipantCapacity() + " players), with a maximum team size of " + getMaxTeamSize()).color(NamedTextColor.RED));
@@ -352,7 +354,7 @@ public class BasicTeamManager implements TeamManager {
 
         if (session.isRunning()) {
             player.setGamemode(PlayerGamemode.SPECTATOR);
-            if (session.getPluginConfig().getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
+            if (session.getPluginConfig().get(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
                 BingoMessage.SPECTATOR_JOIN.sendToAudience(player);
             }
             else {

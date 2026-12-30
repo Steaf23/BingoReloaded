@@ -12,6 +12,6 @@ public record ItemCooldown(Key group, CooldownFunction cooldownSupplier) {
 	}
 
 	public static ItemCooldown configurableCooldown(Key group, ConfigurationOption<Double> option) {
-		return new ItemCooldown(group, game -> game.getConfig().getOptionValue(option));
+		return new ItemCooldown(group, game -> game.getConfig().get(option));
 	}
 }

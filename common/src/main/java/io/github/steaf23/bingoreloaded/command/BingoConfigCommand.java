@@ -52,7 +52,7 @@ public class BingoConfigCommand<Source> extends MappedCommand<Source> {
         }
 
         ConfigurationOption<?> option = someOption.get();
-        String value = configuration.getOptionValue(option).toString();
+        String value = configuration.get(option).toString();
 
         BingoPlayerSender.sendMessage(
                 MessageParser.MINI_BUILDER.deserialize("Config option <yellow>" + optionKey + "</yellow> is set to: ")
@@ -74,7 +74,7 @@ public class BingoConfigCommand<Source> extends MappedCommand<Source> {
 			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize("The value of option <yellow>" + option.getConfigName() + "</yellow> cannot be set to value <red>" + value), sender);
 			return 0;
 		}
-        configuration.setOptionValue(option, value.get());
+        configuration.set(option, value.get());
 
 		String newValue = value.get().toString();
 

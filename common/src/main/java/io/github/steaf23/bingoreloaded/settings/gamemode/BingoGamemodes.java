@@ -104,7 +104,7 @@ public class BingoGamemodes {
 		@Override
 		public TaskCard createTaskCard(CardMenu menu, BingoGame game) {
 			return new HotswapTaskCard((HotswapCardMenu) menu, game.getSettings().size(), game, game.getProgressTracker(), game.getSettings().hotswapGoal(),
-					game.getConfig().getOptionValue(BingoOptions.HOTSWAP_CONFIG));
+					game.getConfig().get(BingoOptions.HOTSWAP_CONFIG));
 		}
 
 		@Override
@@ -129,7 +129,7 @@ public class BingoGamemodes {
 			EnumSet.of(GamemodeFeature.BLITZ_TIMER)) {
 		@Override
 		public TaskCard createTaskCard(CardMenu menu, BingoGame game) {
-			return new BlitzTaskCard(menu, game.getSettings().size(), game, game.getConfig().getOptionValue(BingoOptions.HOTSWAP_CONFIG), game.getSettings().blitzRecoveryDelay());
+			return new BlitzTaskCard(menu, game.getSettings().size(), game, game.getConfig().get(BingoOptions.HOTSWAP_CONFIG), game.getSettings().blitzRecoveryDelay());
 		}
 
 		@Override

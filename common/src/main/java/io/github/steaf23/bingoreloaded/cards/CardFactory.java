@@ -26,12 +26,12 @@ public class CardFactory
         BingoSettings settings = game.getSettings();
         CardSize size = settings.size();
 
-        boolean allowViewingAllCards = game.getConfig().getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS);
+        boolean allowViewingAllCards = game.getConfig().get(BingoOptions.ALLOW_VIEWING_ALL_CARDS);
         CardDisplayInfo displayInfo = new CardDisplayInfo(
                 settings.mode(),
                 size,
-                game.getConfig().getOptionValue(BingoOptions.SHOW_UNIQUE_ADVANCEMENT_ITEMS) ? TaskDisplayMode.UNIQUE_TASK_ITEMS : TaskDisplayMode.GENERIC_TASK_ITEMS,
-                game.getConfig().getOptionValue(BingoOptions.SHOW_UNIQUE_STATISTIC_ITEMS) ? TaskDisplayMode.UNIQUE_TASK_ITEMS : TaskDisplayMode.GENERIC_TASK_ITEMS,
+                game.getConfig().get(BingoOptions.SHOW_UNIQUE_ADVANCEMENT_ITEMS) ? TaskDisplayMode.UNIQUE_TASK_ITEMS : TaskDisplayMode.GENERIC_TASK_ITEMS,
+                game.getConfig().get(BingoOptions.SHOW_UNIQUE_STATISTIC_ITEMS) ? TaskDisplayMode.UNIQUE_TASK_ITEMS : TaskDisplayMode.GENERIC_TASK_ITEMS,
                 allowViewingAllCards,
                 game.taskFormatting);
 

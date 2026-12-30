@@ -5,7 +5,6 @@ import io.github.steaf23.bingoreloaded.lib.api.item.StackHandle;
 import io.github.steaf23.bingoreloaded.lib.api.platform.PlatformServer;
 import io.github.steaf23.bingoreloaded.lib.data.core.tag.TagAdapter;
 import io.github.steaf23.bingoreloaded.lib.data.core.tag.TagDataType;
-import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -210,17 +209,6 @@ public class PlainDataStorage implements DataStorage {
 	public @NotNull GlobalPosition getGlobalPosition(String path, @NotNull GlobalPosition def) {
 		Object v = get(path);
 		return v instanceof GlobalPosition res ? res : def;
-	}
-
-	@Override
-	public void setNamespacedKey(String path, @NotNull Key value) {
-		set(path, value);
-	}
-
-	@Override
-	public @NotNull Key getNamespacedKey(String path) {
-		Object v = get(path);
-		return v instanceof Key res ? res : Key.key("", "");
 	}
 
 	@Override

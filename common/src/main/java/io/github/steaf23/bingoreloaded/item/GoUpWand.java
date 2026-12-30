@@ -46,9 +46,9 @@ public class GoUpWand extends GameItem {
 		var config = game.getConfig();
 
 		useGoUpWand(game.taskScheduler(), player,
-				config.getOptionValue(BingoOptions.GO_UP_WAND_DOWN_DISTANCE),
-				config.getOptionValue(BingoOptions.GO_UP_WAND_UP_DISTANCE),
-				config.getOptionValue(BingoOptions.GO_UP_WAND_PLATFORM_LIFETIME));
+				config.get(BingoOptions.GO_UP_WAND_DOWN_DISTANCE),
+				config.get(BingoOptions.GO_UP_WAND_UP_DISTANCE),
+				config.get(BingoOptions.GO_UP_WAND_PLATFORM_LIFETIME));
 
 		return EventResult.CONSUME;
 	}

@@ -100,7 +100,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 
 		this.addSessionSubActionForPlayer("back", (session, player) -> {
 			if (session.isRunning()) {
-				if (this.config.getOptionValue(BingoOptions.TELEPORT_AFTER_DEATH)) {
+				if (this.config.get(BingoOptions.TELEPORT_AFTER_DEATH)) {
 					((BingoGame) session.phase()).teleportPlayerAfterDeath(player);
 					return Command.SINGLE_SUCCESS;
 				}
@@ -122,7 +122,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 				return Command.SINGLE_SUCCESS;
 			}
 
-			if (!BingoReloaded.isAdmin(player) && !this.config.getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
+			if (!BingoReloaded.isAdmin(player) && !this.config.get(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
 				return 0;
 			}
 
@@ -150,13 +150,13 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 
 		then(literal("leaderboard")
 				.executes(playerExecutor((source, player) -> {
-					if (this.config.getOptionValue(BingoOptions.LEADERBOARD_ENABLED)) {
+					if (this.config.get(BingoOptions.LEADERBOARD_ENABLED)) {
 						new LeaderboardMenu(
 								source.menuBoard(),
 								source.gameManager().getLeaderboard(),
 								player,
-								this.config.getOptionValue(BingoOptions.LEADERBOARD_USE_PRESETS),
-								this.config.getOptionValue(BingoOptions.SAVE_PLAYER_STATISTICS))
+								this.config.get(BingoOptions.LEADERBOARD_USE_PRESETS),
+								this.config.get(BingoOptions.SAVE_PLAYER_STATISTICS))
 								.open(player);
 						return Command.SINGLE_SUCCESS;
 					}
@@ -294,14 +294,14 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		then(List.of("bingo.admin"), literal("grid")
 				.then(literal("reset")
 						.executes(executor(source -> {
-							TeleportGridData data = new TeleportGridData(config.getOptionValue(BingoOptions.TELEPORTATION_GRID), new Random());
+							TeleportGridData data = new TeleportGridData(config.get(BingoOptions.TELEPORTATION_GRID), new Random());
 							data.reset();
 							BingoPlayerSender.sendMessage(Component.text("Grid has been reset, you can now play up to " + data.getGamesLeft() + " games with these grid settings."), source.user());
 							return Command.SINGLE_SUCCESS;
 						})))
 				.then(literal("status")
 						.executes(executor(source -> {
-							TeleportGridData data = new TeleportGridData(config.getOptionValue(BingoOptions.TELEPORTATION_GRID), new Random());
+							TeleportGridData data = new TeleportGridData(config.get(BingoOptions.TELEPORTATION_GRID), new Random());
 							BingoPlayerSender.sendMessage(Component.text("You can now play " + data.getGamesLeft() + " more games with these grid settings, before you need to reset it."), source.user());
 							return Command.SINGLE_SUCCESS;
 						})))
@@ -344,13 +344,13 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		if (!(session.phase() instanceof PregameLobby lobby)) {
 			return 0;
 		}
-		if (!this.config.getOptionValue(BingoOptions.USE_VOTE_SYSTEM) ||
-				this.config.getOptionValue(BingoOptions.VOTE_USING_COMMANDS_ONLY) ||
-				this.config.getOptionValue(BingoOptions.VOTE_LIST).isEmpty()) {
+		if (!this.config.get(BingoOptions.USE_VOTE_SYSTEM) ||
+				this.config.get(BingoOptions.VOTE_USING_COMMANDS_ONLY) ||
+				this.config.get(BingoOptions.VOTE_LIST).isEmpty()) {
 			BingoPlayerSender.sendMessage(Component.text("Voting is disabled!").color(NamedTextColor.RED), player);
 			return 0;
 		}
-		VoteMenu.openMenu(session.getGameManager().getRuntime(), config.getOptionValue(BingoOptions.VOTE_LIST), player, lobby);
+		VoteMenu.openMenu(session.getGameManager().getRuntime(), config.get(BingoOptions.VOTE_LIST), player, lobby);
 
 		return Command.SINGLE_SUCCESS;
 	}
@@ -530,7 +530,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 	}
 
 	public int stats(BingoCommandSource source, String forPlayer) {
-		if (!this.config.getOptionValue(BingoOptions.SAVE_PLAYER_STATISTICS)) {
+		if (!this.config.get(BingoOptions.SAVE_PLAYER_STATISTICS)) {
 			Component text = Component.text("Player statistics are not being tracked at this moment!")
 					.color(NamedTextColor.RED);
 			BingoPlayerSender.sendMessage(text, source.user());
@@ -613,7 +613,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 		GlobalPosition pos = player.position();
 		Optional<BingoSession> session = source.getSession();
 		// In multiple, we cannot create a lobby in a bingo world because there should only be one lobby ever.
-		if (this.config.getOptionValue(BingoOptions.SETUP).maxConcurrentGames() > 1 && session.isPresent() && session.get().usesWorld(player.world())) {
+		if (this.config.get(BingoOptions.SETUP).maxConcurrentGames() > 1 && session.isPresent() && session.get().usesWorld(player.world())) {
 			BingoPlayerSender.sendMessage(MessageParser.MINI_BUILDER.deserialize("<red>Lobby cannot be created in a bingo-world. Please create it in the lobby world as defined by defaultWorldName.</red>"), player);
 			return 0;
 		}
@@ -652,7 +652,7 @@ public class BingoCommand<Source> extends MappedCommand<Source> {
 	}
 
 	public @Nullable Key lobbyWorldKey() {
-		return config.getOptionValue(BingoOptions.SETUP).lobbyWorldKey().orElse(null);
+		return config.get(BingoOptions.SETUP).lobbyWorldKey().orElse(null);
 	}
 
 

@@ -29,7 +29,7 @@ public class BingoSettingsInfoMenu extends InfoMenu
         addField("gamemode", settings.mode().asComponent());
 		addField("card_size", settings.size().asComponent());
 		addField("kit", settings.kit().getDisplayName());
-		addField("team_size", config.getOptionValue(BingoOptions.SINGLE_PLAYER_TEAMS) ? Component.text("1").color(NamedTextColor.AQUA) : Component.text(Integer.toString(settings.maxTeamSize())));
+		addField("team_size", config.get(BingoOptions.SINGLE_PLAYER_TEAMS) ? Component.text("1").color(NamedTextColor.AQUA) : Component.text(Integer.toString(settings.maxTeamSize())));
 
 		if (settings.mode().featureSet().contains(GamemodeFeature.BLITZ_TIMER)) {
 			addField("duration", GameTimer.getTimeAsComponent(settings.blitzStartDuration() * 10L).append(Component.text(" (+" + (settings.blitzBonusDuration() * 10) + ")").color(NamedTextColor.GREEN)));

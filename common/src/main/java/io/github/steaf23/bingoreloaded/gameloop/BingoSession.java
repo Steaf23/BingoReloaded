@@ -77,16 +77,16 @@ public class BingoSession implements ForwardingAudience
         this.config = config;
         this.items = new BingoItems(gameManager.getServer());
 
-        boolean showPlayerInScoreboard = config.getOptionValue(BingoOptions.SHOW_PLAYER_IN_SCOREBOARD);
+        boolean showPlayerInScoreboard = config.get(BingoOptions.SHOW_PLAYER_IN_SCOREBOARD);
 		this.gameInfoMenu = new BingoGameInfoMenu(this, showPlayerInScoreboard);
         this.settingsBuilder = new BingoSettingsBuilder(this);
-        if (config.getOptionValue(BingoOptions.SINGLE_PLAYER_TEAMS)) {
+        if (config.get(BingoOptions.SINGLE_PLAYER_TEAMS)) {
             this.teamManager = new SoloTeamManager(this);
         } else {
             this.teamManager = new BasicTeamManager(this);
         }
 
-        if (config.getOptionValue(BingoOptions.DISABLE_TEAM_PREFIX)) {
+        if (config.get(BingoOptions.DISABLE_TEAM_PREFIX)) {
             this.teamDisplay = TeamDisplay.DISABLED;
         } else {
             this.teamDisplay = gameManager.getRuntime().createTeamDisplay(this);
@@ -207,13 +207,13 @@ public class BingoSession implements ForwardingAudience
     }
 
     public void onGameEnded(BingoGame game, @Nullable BingoTeam winningTeam) {
-		int gameRestartTime = config.getOptionValue(BingoOptions.GAME_RESTART_TIME);
+		int gameRestartTime = config.get(BingoOptions.GAME_RESTART_TIME);
 
-		if (config.getOptionValue(BingoOptions.TELEPORT_TO_LOBBY_AFTER_GAME)) {
+		if (config.get(BingoOptions.TELEPORT_TO_LOBBY_AFTER_GAME)) {
 			BingoLobby lobby = gameManager.getLobbyData().getCreatedLobby();
 			if (lobby != null && lobby.spawnPosition() != null) {
-				double delaySeconds = config.getOptionValue(BingoOptions.TELEPORT_TO_LOBBY_DELAY);
-				int spread = config.getOptionValue(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
+				double delaySeconds = config.get(BingoOptions.TELEPORT_TO_LOBBY_DELAY);
+				int spread = config.get(BingoOptions.TELEPORT_TO_LOBBY_SPREAD);
 				delaySeconds = Math.min(delaySeconds, gameRestartTime);
 
                 allPlayers().forEach(p -> p.setRespawnPoint(lobby.spawnPosition(), true));
@@ -230,7 +230,7 @@ public class BingoSession implements ForwardingAudience
 
         addGameToLeaderboard(game, winningTeam);
 
-		BingoOptions.ConfigGamemode gamemode = config.getOptionValue(BingoOptions.PLAYER_GAMEMODE_AFTER_GAME);
+		BingoOptions.ConfigGamemode gamemode = config.get(BingoOptions.PLAYER_GAMEMODE_AFTER_GAME);
 
 		PlayerGamemode mode = switch (gamemode) {
 			case SURVIVAL -> PlayerGamemode.SURVIVAL;
@@ -258,11 +258,11 @@ public class BingoSession implements ForwardingAudience
     }
 
     public void addGameToLeaderboard(BingoGame game, @Nullable BingoTeam winningTeam) {
-        if (!config.getOptionValue(BingoOptions.LEADERBOARD_ENABLED)) {
+        if (!config.get(BingoOptions.LEADERBOARD_ENABLED)) {
             return;
         }
 
-        if (!config.getOptionValue(BingoOptions.LEADERBOARD_SAVE_CANCELLED_GAMES) && winningTeam == null) {
+        if (!config.get(BingoOptions.LEADERBOARD_SAVE_CANCELLED_GAMES) && winningTeam == null) {
             return;
         }
 
@@ -338,7 +338,7 @@ public class BingoSession implements ForwardingAudience
             BingoReloaded.gameDisplay().removePlayer(player);
             teamDisplay.update();
 
-            if (!config.getOptionValue(BingoOptions.END_GAME_WITHOUT_TEAMS)) {
+            if (!config.get(BingoOptions.END_GAME_WITHOUT_TEAMS)) {
                 return;
             }
 
@@ -375,13 +375,13 @@ public class BingoSession implements ForwardingAudience
             // coming from the OW we can go to either the nether or the end
             if (target.dimensionType() == DimensionType.NETHER) {
                 // Nether
-                if (config.getOptionValue(BingoOptions.DISABLE_NETHER)) {
+                if (config.get(BingoOptions.DISABLE_NETHER)) {
                     return EventResults.playerMoveResult(true, false, null);
                 }
                 targetLocation.setDimension(WorldSet.netherKey(worlds.key()));
             } else if (target.dimensionType() == DimensionType.THE_END) {
                 // The End
-                if (config.getOptionValue(BingoOptions.DISABLE_THE_END)) {
+                if (config.get(BingoOptions.DISABLE_THE_END)) {
                     return EventResults.playerMoveResult(true, false, null);
                 }
                 targetLocation.setDimension(WorldSet.theEndKey(worlds.key()));
@@ -408,7 +408,7 @@ public class BingoSession implements ForwardingAudience
     }
 
     public EventResult<?> handlePlayerBlockBreak(PlayerHandle player, GlobalPosition position, ItemType block, StackHandle tool) {
-        if (!isRunning() && config.getOptionValue(BingoOptions.PREVENT_PLAYER_GRIEFING) && !BingoReloaded.isAdmin(player)) {
+        if (!isRunning() && config.get(BingoOptions.PREVENT_PLAYER_GRIEFING) && !BingoReloaded.isAdmin(player)) {
             BingoMessage.NO_GRIEFING.sendToAudience(player);
             return EventResult.CONSUME;
         }
@@ -421,7 +421,7 @@ public class BingoSession implements ForwardingAudience
     }
 
     public EventResult<?> handlePlayerBlockPlace(PlayerHandle player, GlobalPosition position, ItemType block) {
-        if (!isRunning() && config.getOptionValue(BingoOptions.PREVENT_PLAYER_GRIEFING) && !BingoReloaded.isAdmin(player)) {
+        if (!isRunning() && config.get(BingoOptions.PREVENT_PLAYER_GRIEFING) && !BingoReloaded.isAdmin(player)) {
             BingoMessage.NO_GRIEFING.sendToAudience(player);
             return EventResult.CONSUME;
         }
@@ -445,7 +445,7 @@ public class BingoSession implements ForwardingAudience
     }
 
     private BingoSettingsBuilder determineSettingsByVote(PregameLobby lobby) {
-        if (!config.getOptionValue(BingoOptions.USE_VOTE_SYSTEM)) {
+        if (!config.get(BingoOptions.USE_VOTE_SYSTEM)) {
             return null;
         }
 
@@ -514,8 +514,8 @@ public class BingoSession implements ForwardingAudience
     }
 
     public void tryRestorePlayerDataAfterGame() {
-        if (config.getOptionValue(BingoOptions.SAVE_PLAYER_INFORMATION) &&
-                config.getOptionValue(BingoOptions.LOAD_PLAYER_INFORMATION_STRATEGY) == BingoOptions.LoadPlayerInformationStrategy.AFTER_GAME) {
+        if (config.get(BingoOptions.SAVE_PLAYER_INFORMATION) &&
+                config.get(BingoOptions.LOAD_PLAYER_INFORMATION_STRATEGY) == BingoOptions.LoadPlayerInformationStrategy.AFTER_GAME) {
             for (BingoParticipant participant : teamManager.getParticipants()) {
                 participant.onlinePlayer().ifPresent(player -> {
                     teamManager.removeMemberFromTeam(participant);

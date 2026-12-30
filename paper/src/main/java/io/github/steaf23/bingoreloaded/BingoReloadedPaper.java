@@ -163,7 +163,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 
 		this.wizard = new SetupWizard(bingo.getGameManager());
 
-		if (bingo.config().getOptionValue(BingoOptions.DISABLE_CLIENT_MOD)) {
+		if (bingo.config().get(BingoOptions.DISABLE_CLIENT_MOD)) {
 			this.clientManager = new BingoClientManager.DisabledClientManager();
 		} else {
 			this.clientManager = new PaperClientManager(this, bingo);
@@ -185,10 +185,10 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 
 		Metrics bStatsMetrics = new Metrics(this, 22586);
 		bStatsMetrics.addCustomChart(new Metrics.SimplePie("selected_language",
-				() -> bingo.config().getOptionValue(BingoOptions.LANGUAGE).replace(".yml", "").replace("languages/", "")));
+				() -> bingo.config().get(BingoOptions.LANGUAGE).replace(".yml", "").replace("languages/", "")));
 		bStatsMetrics.addCustomChart(new Metrics.SimplePie("plugin_configuration",
 				() -> {
-					GameSetup setup = bingo.config().getOptionValue(BingoOptions.SETUP);
+					GameSetup setup = bingo.config().get(BingoOptions.SETUP);
 					if (setup.canPlayMultipleGamesAtOnce()) {
 						return "Multiple";
 					}
@@ -284,10 +284,10 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 			BingoConfigurationData config = bingo.config();
 			MappedCommand.Settings<CommandSourceStack> settings = new MappedCommand.Settings<>(this::mapCommandSource, ArgumentTypes.key());
 			event.registrar().register(new BingoCommand<>(config, settings).builder().build());
-			event.registrar().register(new AutoBingoCommand<>(config.getOptionValue(BingoOptions.SETUP), settings).builder().build());
+			event.registrar().register(new AutoBingoCommand<>(config.get(BingoOptions.SETUP), settings).builder().build());
 			event.registrar().register(new BingoConfigCommand<>(config, settings).builder().build());
 
-			if (config.getOptionValue(BingoOptions.ENABLE_TEAM_CHAT)) {
+			if (config.get(BingoOptions.ENABLE_TEAM_CHAT)) {
 				TeamChatCommand command = new TeamChatCommand(player -> bingo.getGameManager().getSessionFromWorld(player.world()), settings);
 				event.registrar().register(command.builder().build());
 				Bukkit.getPluginManager().registerEvents(command, this);
@@ -318,6 +318,15 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 	@Override
 	public void openTeamSelector(PlayerHandle player) {
 		Optional<BingoSession> session = bingo.getGameManager().getSessionOfPlayer(player);
+		if (session.isEmpty()) {
+			if (!bingo.config().get(BingoOptions.SETUP).canPlayMultipleGamesAtOnce()) {
+				List<String> activeSessions = bingo.getGameManager().getSessionNames();
+				if (!activeSessions.isEmpty()) {
+					session = bingo.getGameManager().getSession(activeSessions.getFirst());
+				}
+			}
+		}
+
 		if (session.isEmpty()) {
 			new SelectGameMenu(bingo.getGameManager(), menuBoard).open(player);
 		} else {
@@ -404,7 +413,7 @@ public class BingoReloadedPaper extends JavaPlugin implements BingoReloadedRunti
 
 		PlayerHandle playerHandle = player.sessionPlayer().get();
 
-		if (!bingo.config().getOptionValue(BingoOptions.USE_MAP_RENDERER) || clientManager.playerHasClient(playerHandle)) {
+		if (!bingo.config().get(BingoOptions.USE_MAP_RENDERER) || clientManager.playerHasClient(playerHandle)) {
 			return ((StackHandlePaper)PlayerKit.CARD_ITEM.buildItem(server)).handle();
 		}
 

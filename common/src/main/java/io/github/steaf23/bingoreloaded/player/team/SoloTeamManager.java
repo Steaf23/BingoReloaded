@@ -122,6 +122,9 @@ public class SoloTeamManager implements TeamManager
         if (session.isRunning()) {
             return false;
         }
+
+        removeMemberFromOtherSessions(session, player.getId());
+
         autoTeam.addMember(player);
 
         session.onParticipantJoinedTeam(new BingoEvents.TeamParticipantEvent(session, player, null, true));
@@ -170,7 +173,7 @@ public class SoloTeamManager implements TeamManager
 
         if (session.isRunning()) {
             player.setGamemode(PlayerGamemode.SPECTATOR);
-            if (session.getPluginConfig().getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
+            if (session.getPluginConfig().get(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
                 BingoMessage.SPECTATOR_JOIN.sendToAudience(player);
             }
             else {

@@ -52,7 +52,7 @@ public class PregameLobby implements GamePhase
         this.settingsDisplay = BingoReloaded.settingsDisplay();
 		this.votes = new HashMap<>();
         this.config = config;
-        this.playerCountTimer = new CountdownTimer(config.getOptionValue(BingoOptions.PLAYER_WAIT_TIME), this::onCountdownTimerFinished);
+        this.playerCountTimer = new CountdownTimer(config.get(BingoOptions.PLAYER_WAIT_TIME), this::onCountdownTimerFinished);
 
 		this.infoMenu = new BingoSettingsInfoMenu();
 
@@ -90,7 +90,7 @@ public class PregameLobby implements GamePhase
     }
 
     public void registerVote(VoteCategory<?> category, @NotNull String value, PlayerHandle player) {
-        if (!config.getOptionValue(BingoOptions.USE_VOTE_SYSTEM)) {
+        if (!config.get(BingoOptions.USE_VOTE_SYSTEM)) {
             ConsoleMessenger.warn("Players cannot vote because useVoteSystem is set to false in config.yml!");
             return;
         }
@@ -135,12 +135,12 @@ public class PregameLobby implements GamePhase
         settingsDisplay.addPlayer(player);
         player.clearInventory();
 
-        if (config.getOptionValue(BingoOptions.USE_VOTE_SYSTEM) &&
-                !config.getOptionValue(BingoOptions.VOTE_USING_COMMANDS_ONLY) &&
-                !config.getOptionValue(BingoOptions.VOTE_LIST).isEmpty()) {
+        if (config.get(BingoOptions.USE_VOTE_SYSTEM) &&
+                !config.get(BingoOptions.VOTE_USING_COMMANDS_ONLY) &&
+                !config.get(BingoOptions.VOTE_LIST).isEmpty()) {
             giveVoteItem(player);
         }
-        if (!config.getOptionValue(BingoOptions.SELECT_TEAMS_USING_COMMANDS_ONLY)) {
+        if (!config.get(BingoOptions.SELECT_TEAMS_USING_COMMANDS_ONLY)) {
             giveTeamItem(player);
         }
         if (BingoReloaded.isHost(player)) {
@@ -179,7 +179,7 @@ public class PregameLobby implements GamePhase
     }
 
     private void startPlayerCountTimerIfMinCountReached() {
-        int minimumPlayerCount = config.getOptionValue(BingoOptions.MINIMUM_PLAYER_COUNT);
+        int minimumPlayerCount = config.get(BingoOptions.MINIMUM_PLAYER_COUNT);
         if (minimumPlayerCount == 0 || gameStarted) {
             return;
         }
@@ -195,7 +195,7 @@ public class PregameLobby implements GamePhase
         playerCountTimer.start(session.getGameManager().getServer().taskScheduler());
         if (playerCountTimer.getTime() > 10) {
             BingoMessage.STARTING_STATUS.sendToAudience(session,
-                    Component.text(config.getOptionValue(BingoOptions.PLAYER_WAIT_TIME)).color(NamedTextColor.GOLD));
+                    Component.text(config.get(BingoOptions.PLAYER_WAIT_TIME)).color(NamedTextColor.GOLD));
         }
     }
 
@@ -261,7 +261,7 @@ public class PregameLobby implements GamePhase
             return EventResult.IGNORE;
 
         if (PlayerKit.VOTE_ITEM.isCompareKeyEqual(stack)) {
-            VoteMenu.openMenu(runtime, config.getOptionValue(BingoOptions.VOTE_LIST), player, this);
+            VoteMenu.openMenu(runtime, config.get(BingoOptions.VOTE_LIST), player, this);
             return EventResult.CONSUME;
         } else if (PlayerKit.TEAM_ITEM.isCompareKeyEqual(stack)) {
             runtime.openTeamSelector(player);
@@ -303,7 +303,7 @@ public class PregameLobby implements GamePhase
         // Schedule check in the future since a player can switch teams where they will briefly leave the team
         // and lower the participant count to possibly stop the timer.
         session.getGameManager().getServer().taskScheduler().runTask(t -> {
-            if (session.teamManager.getParticipantCount() < config.getOptionValue(BingoOptions.MINIMUM_PLAYER_COUNT) && playerCountTimer.isRunning()) {
+            if (session.teamManager.getParticipantCount() < config.get(BingoOptions.MINIMUM_PLAYER_COUNT) && playerCountTimer.isRunning()) {
                 playerCountTimer.stop();
             }
         });

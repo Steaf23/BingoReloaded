@@ -117,7 +117,7 @@ public class BingoGame implements GamePhase
         this.items = session.items();
         this.taskFormatting = TaskFormatData.fromDataAccessor();
 
-		this.respawnManager = new PlayerRespawnManager(this.taskScheduler(), config.getOptionValue(BingoOptions.TELEPORT_AFTER_DEATH_PERIOD));
+		this.respawnManager = new PlayerRespawnManager(this.taskScheduler(), config.get(BingoOptions.TELEPORT_AFTER_DEATH_PERIOD));
         this.playerSpawnPoints = new HashMap<>();
 
 		this.spawnCoordinator = spawnCoordinator;
@@ -175,7 +175,7 @@ public class BingoGame implements GamePhase
         Set<TaskCard> uniqueCards = CardFactory.generateCardsForGame(this);
 
         BingoMessage.GIVE_CARDS.sendToAudience(session);
-        teleportPlayersToStart();
+        teleportPlayersToStart(); // FIXME: find a way to do this teleport async without messing up the lower half of the start function.
 
         // Show settings to player inside a hover message
         Component hoverMessage = Component.text()
@@ -207,7 +207,7 @@ public class BingoGame implements GamePhase
             if (p.onlinePlayer().isPresent()) {
                 PlayerHandle player = p.onlinePlayer().get();
                 player.addEffect(new PotionEffectInstance(StatusEffectType.of("minecraft:resistance"),
-                        BingoReloaded.ONE_SECOND * config.getOptionValue(BingoOptions.STARTING_COUNTDOWN_TIME))
+                        BingoReloaded.ONE_SECOND * config.get(BingoOptions.STARTING_COUNTDOWN_TIME))
                         .setAmplifier(100)
                         .setParticles(false));
                 player.setLevel(0);
@@ -231,7 +231,7 @@ public class BingoGame implements GamePhase
         BingoReloaded.gameDisplay().update(server, scoreboard);
 
         // Countdown before the game actually starts
-        startingTimer = new CountdownTimer(Math.max(1, config.getOptionValue(BingoOptions.STARTING_COUNTDOWN_TIME)), 6, 3, this::onStartingTimerFinished);
+        startingTimer = new CountdownTimer(Math.max(1, config.get(BingoOptions.STARTING_COUNTDOWN_TIME)), 6, 3, this::onStartingTimerFinished);
         startingTimer.addNotifier(time -> {
             Component timeComponent = Component.text(time);
             if (time == 0) {
@@ -259,7 +259,7 @@ public class BingoGame implements GamePhase
             }
         });
 
-        List<String> commandBeforeGame = config.getOptionValue(BingoOptions.SEND_COMMAND_BEFORE_GAME_STARTS);
+        List<String> commandBeforeGame = config.get(BingoOptions.SEND_COMMAND_BEFORE_GAME_STARTS);
         for (String command : commandBeforeGame) {
             String commandToSend = command.replace("{world}", session.getGameManager().getNameOfSession(session));
             server.commandDispatcher().sendCommandFromConsole(command);
@@ -282,7 +282,7 @@ public class BingoGame implements GamePhase
         BingoPlayerSender.sendMessage(timer.getTimeDisplayMessage(false), session);
         timer.stop();
 
-        if (!config.getOptionValue(BingoOptions.KEEP_SCOREBOARD_VISIBLE)) {
+        if (!config.get(BingoOptions.KEEP_SCOREBOARD_VISIBLE)) {
             scoreboard.setup(settings);
             BingoReloaded.gameDisplay().update(server, scoreboard);
         }
@@ -300,13 +300,13 @@ public class BingoGame implements GamePhase
         session.sendMessage(Component.text(" "));
         playSound(BingoSound.GAME_ENDED.sound());
 
-        List<String> command = config.getOptionValue(BingoOptions.SEND_COMMAND_AFTER_GAME_ENDS);
+        List<String> command = config.get(BingoOptions.SEND_COMMAND_AFTER_GAME_ENDS);
         for (String cmd : command) {
             String commandToSend = cmd.replace("{world}", session.getGameManager().getNameOfSession(session));
             taskScheduler().runTask(task ->  server.commandDispatcher().sendCommandFromConsole(commandToSend)); // Send the command in the next tick so we have time to wrap up the game.
         }
 
-        List<String> commandAllPlayers = config.getOptionValue(BingoOptions.SEND_COMMAND_AFTER_GAME_END_EVERY_PLAYER);
+        List<String> commandAllPlayers = config.get(BingoOptions.SEND_COMMAND_AFTER_GAME_END_EVERY_PLAYER);
         for (String cmd : commandAllPlayers) {
             taskScheduler().runTask(task -> {
                 for (var player : session.allPlayers()) {
@@ -325,7 +325,7 @@ public class BingoGame implements GamePhase
                 .filter(handle -> !winningPlayers.contains(handle))
                 .toList();
 
-        List<String> commandWinningPlayers = config.getOptionValue(BingoOptions.SEND_COMMAND_AFTER_GAME_END_WINNING_PLAYERS);
+        List<String> commandWinningPlayers = config.get(BingoOptions.SEND_COMMAND_AFTER_GAME_END_WINNING_PLAYERS);
         for (String cmd : commandWinningPlayers) {
             taskScheduler().runTask(task -> {
                 for (var player : winningPlayers) {
@@ -335,7 +335,7 @@ public class BingoGame implements GamePhase
             });
         }
 
-        List<String> commandLosingPlayers = config.getOptionValue(BingoOptions.SEND_COMMAND_AFTER_GAME_END_LOSING_PLAYERS);
+        List<String> commandLosingPlayers = config.get(BingoOptions.SEND_COMMAND_AFTER_GAME_END_LOSING_PLAYERS);
         for (String cmd : commandLosingPlayers) {
             taskScheduler().runTask(task -> {
                 for (var player : losingPlayers) {
@@ -481,10 +481,10 @@ public class BingoGame implements GamePhase
     }
 
     private void teleportPlayersToStart() {
-        int gracePeriod = config.getOptionValue(BingoOptions.GRACE_PERIOD);
+        int gracePeriod = config.get(BingoOptions.GRACE_PERIOD);
 
         // Platform should at least last as long as the starting countdown time.
-        int platformLifetime = Math.max(config.getOptionValue(BingoOptions.STARTING_COUNTDOWN_TIME), Math.max(0, gracePeriod - 5)) * BingoReloaded.ONE_SECOND;
+        int platformLifetime = Math.max(config.get(BingoOptions.STARTING_COUNTDOWN_TIME), Math.max(0, gracePeriod - 5)) * BingoReloaded.ONE_SECOND;
         spawnCoordinator.teleportPlayersToStart(session, teamManager.getActiveTeams(), platformLifetime);
     }
 
@@ -616,7 +616,7 @@ public class BingoGame implements GamePhase
         }
 
         GlobalPosition deathCoords = player.position();
-        if (config.getOptionValue(BingoOptions.TELEPORT_AFTER_DEATH)) {
+        if (config.get(BingoOptions.TELEPORT_AFTER_DEATH)) {
             Arrays.stream(BingoMessage.RESPAWN.convertForPlayer(player)).reduce(Component::append).ifPresent(hoverable -> {
                 BingoPlayerSender.sendMessage(BingoMessage.createHoverCommandMessage(
                                 Component.empty(),
@@ -661,7 +661,7 @@ public class BingoGame implements GamePhase
         playSound(BingoSound.START_COUNTDOWN_FINISHED_1.sound());
         playSound(BingoSound.START_COUNTDOWN_FINISHED_2.sound());
 
-        teamManager.getParticipants().forEach(p -> p.giveEffects(settings.effects(), config.getOptionValue(BingoOptions.GRACE_PERIOD)));
+        teamManager.getParticipants().forEach(p -> p.giveEffects(settings.effects(), config.get(BingoOptions.GRACE_PERIOD)));
     }
 
     public void onCountdownTimerFinished() {
@@ -804,7 +804,7 @@ public class BingoGame implements GamePhase
                 justUsedMainHand = !inOffhand;
             }
             return result;
-        } else if (PlayerKit.CARD_ITEM.isCompareKeyEqual(stack) && !config.getOptionValue(BingoOptions.DISABLE_CARD_MENU_FROM_ITEM)) {
+        } else if (PlayerKit.CARD_ITEM.isCompareKeyEqual(stack) && !config.get(BingoOptions.DISABLE_CARD_MENU_FROM_ITEM)) {
             // Only show item task as deathmatch tasks.
             if (deathMatchTask == null) {
                 participant.showCard(null);
@@ -832,7 +832,7 @@ public class BingoGame implements GamePhase
     @Override
     public void handlePlayerJoinedSessionWorld(PlayerHandle player) {
         teamManager.getPlayerAsParticipant(player).ifPresent(part ->
-                part.giveEffects(settings.effects(), config.getOptionValue(BingoOptions.GRACE_PERIOD)));
+                part.giveEffects(settings.effects(), config.get(BingoOptions.GRACE_PERIOD)));
     }
 
     @Override
@@ -848,7 +848,7 @@ public class BingoGame implements GamePhase
 
     @Override
     public void handleParticipantJoinedTeam(BingoEvents.TeamParticipantEvent event) {
-        event.participant().giveEffects(settings.effects(), config.getOptionValue(BingoOptions.GRACE_PERIOD));
+        event.participant().giveEffects(settings.effects(), config.get(BingoOptions.GRACE_PERIOD));
     }
 
     @Override
@@ -862,11 +862,11 @@ public class BingoGame implements GamePhase
 	}
 
     public boolean useAdvancements() {
-        return !(PlatformResolver.getRegistries().areAdvancementsDisabled() || config.getOptionValue(BingoOptions.DISABLE_ADVANCEMENTS));
+        return !(PlatformResolver.getRegistries().areAdvancementsDisabled() || config.get(BingoOptions.DISABLE_ADVANCEMENTS));
     }
 
     public boolean useStatistics() {
-        return !config.getOptionValue(BingoOptions.DISABLE_STATISTICS);
+        return !config.get(BingoOptions.DISABLE_STATISTICS);
     }
 
     public PlatformTaskScheduler taskScheduler() {

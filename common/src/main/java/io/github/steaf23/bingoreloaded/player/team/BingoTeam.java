@@ -61,7 +61,7 @@ public class BingoTeam implements ForwardingAudience
 
         if (this.card != null) {
             this.outOfTheGame = false;
-            storageProvider.setSlotCount(config.getOptionValue(BingoOptions.POUCH_INVENTORY_SLOTS));
+            storageProvider.setSlotCount(config.get(BingoOptions.POUCH_INVENTORY_SLOTS));
             this.teamStorage = storageProvider.create();
         }
     }

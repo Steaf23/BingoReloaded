@@ -156,7 +156,7 @@ public class BingoConfigurationData
         config.load();
     }
 
-    public <DataType> @NotNull DataType getOptionValue(@Nullable ConfigurationOption<DataType> option) {
+    public <DataType> @NotNull DataType get(@Nullable ConfigurationOption<DataType> option) {
         if (!options.containsKey(option))
         {
             if (option != null)
@@ -173,7 +173,7 @@ public class BingoConfigurationData
         return (DataType) options.get(option);
     }
 
-    public <DataType> void setOptionValue(@NotNull ConfigurationOption<DataType> option, DataType value) {
+    public <DataType> void set(@NotNull ConfigurationOption<DataType> option, DataType value) {
         if (option.isLocked())
             return;
 

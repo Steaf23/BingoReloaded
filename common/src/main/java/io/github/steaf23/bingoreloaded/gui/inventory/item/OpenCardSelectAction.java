@@ -35,7 +35,7 @@ public class OpenCardSelectAction extends MenuAction {
 			return;
 		}
 
-		if (!gameManager.getGameConfig().getOptionValue(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
+		if (!gameManager.getGameConfig().get(BingoOptions.ALLOW_VIEWING_ALL_CARDS)) {
 			return;
 		}
 

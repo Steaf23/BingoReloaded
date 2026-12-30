@@ -19,6 +19,7 @@ import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.event.ClickEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -111,7 +112,7 @@ public class SetupWizard {
 	}
 
 	private static final SetupPage START_PAGE = SetupPage.builder()
-			.leftText(Component.text("Let's Start"), Component.empty())
+			.leftText(Component.text("Start setup"), Component.empty())
 			.body(List.of(
 					Component.text("Let's set up ").append(BingoMessage.MESSAGE_PREFIX.asPhrase()).append(Component.text("\nYou are seeing this screen because this server installed or updated to at least Bingo Reloaded v3.7.0 and you are a bingo admin.")),
 					MessageParser.MINI_BUILDER.deserialize("<gray><italic>Everything you choose here will only be used to set up the config internally. You can run <red>/bingo setup</red> or edit the options directly inside <red>config.yml</red> found in the plugin folder.</italic></gray>")
@@ -127,7 +128,7 @@ public class SetupWizard {
 
 	private static final SetupPage MULTIPLE_GAMES_PAGE = SetupPage.builder()
 			.addSecondButton(true)
-			.addBody(Component.text("Do you want to the server to be able to play multiple games of Bingo at the same time?"))
+			.addBody(Component.text("Do you want the server to be able to play multiple games of Bingo at the same time?"))
 			.build();
 
 	private static final SetupPage PHYSICAL_LOBBY_PAGE = SetupPage.builder()
@@ -142,14 +143,15 @@ public class SetupWizard {
 			.build();
 
 	private static final SetupPage WORLD_NAME_PAGE = SetupPage.builder()
+			.leftText(Component.text("Next Step"), Component.empty())
 			.addBody(Component.text("Please enter the name of an existing world/ dimension that will be used to play Bingo in."))
-			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing game world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, 20)))
+			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing game world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, null)))
 			.build();
 
 	private static final SetupPage LOBBY_NAME_PAGE = SetupPage.builder()
 			.leftText(Component.text("Next Step"), Component.empty())
-			.addBody(Component.text("Please enter the name of the existing world/ dimension that will be used to host the Bingo lobby."))
-			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing lobby world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, 20)))
+			.addBody(Component.text("Please enter the name of an existing world/ dimension that will be used to host the Bingo lobby."))
+			.addInput(DialogInput.text("lobby_world", 200, Component.text("Name of the existing lobby world to use for Bingo (case sensitive)"), true, "overworld", 100, TextDialogInput.MultilineOptions.create(1, null)))
 			.build();
 
 	private static final SetupPage FINISHED_PAGE = SetupPage.builder()
@@ -193,6 +195,10 @@ public class SetupWizard {
 							.build())
 					.type(DialogType.multiAction(buttons)
 							.columns(2)
+							.exitAction(ActionButton.builder(Component.text("Cancel Setup"))
+									.tooltip(Component.text("Setup will not be completed, before playing, complete the setup using /bingo setup"))
+									.action(DialogAction.staticAction(ClickEvent.callback(Audience::closeDialog)))
+									.build())
 							.build());
 			}
 		);
@@ -247,7 +253,7 @@ public class SetupWizard {
 			}
 			audience.showDialog(createDialog(FINISHED_PAGE, setupBuilder));
 		} else if (page == FINISHED_PAGE) {
-			manager.getGameConfig().setOptionValue(BingoOptions.SETUP, setupBuilder.build());
+			manager.getGameConfig().set(BingoOptions.SETUP, setupBuilder.build());
 			manager.setup();
 			audience.closeDialog();
 		}

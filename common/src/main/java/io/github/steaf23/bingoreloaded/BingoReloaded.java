@@ -103,10 +103,10 @@ public class BingoReloaded implements Namespaced {
 
 		this.config = new BingoConfigurationData(runtime.getConfigData());
 		runtime.onConfigReloaded(config);
-		DebugLogger.setLoggingEnabled(config.getOptionValue(BingoOptions.ENABLE_DEBUG_LOGGING));
+		DebugLogger.setLoggingEnabled(config.get(BingoOptions.ENABLE_DEBUG_LOGGING));
 
-		useResourcePack = config.getOptionValue(BingoOptions.USE_INCLUDED_RESOURCE_PACK);
-		String language = config.getOptionValue(BingoOptions.LANGUAGE).replace(".yml", "");
+		useResourcePack = config.get(BingoOptions.USE_INCLUDED_RESOURCE_PACK);
+		String language = config.get(BingoOptions.LANGUAGE).replace(".yml", "");
 		setLanguage(language);
 		BingoSound.setSounds(getDataAccessor("sounds"));
 
@@ -141,7 +141,7 @@ public class BingoReloaded implements Namespaced {
 			settingsDisplay.clearPlayers();
 		}
 
-		if (config().getOptionValue(BingoOptions.DISABLE_SCOREBOARD_SIDEBAR)) {
+		if (config().get(BingoOptions.DISABLE_SCOREBOARD_SIDEBAR)) {
 			gameDisplay = new EmptyDisplay();
 			settingsDisplay = new EmptyDisplay();
 		} else {
@@ -151,7 +151,7 @@ public class BingoReloaded implements Namespaced {
 	}
 
 	public static void incrementPlayerStat(PlayerHandle player, BingoStatType stat) {
-		boolean savePlayerStatistics = INSTANCE.config.getOptionValue(BingoOptions.SAVE_PLAYER_STATISTICS);
+		boolean savePlayerStatistics = INSTANCE.config.get(BingoOptions.SAVE_PLAYER_STATISTICS);
 		if (savePlayerStatistics) {
 			BingoStatData statsData = new BingoStatData(player.server());
 			statsData.incrementPlayerStat(player, stat);
@@ -159,7 +159,7 @@ public class BingoReloaded implements Namespaced {
 	}
 
 	public static void setPlayerStat(PlayerHandle player, BingoStatType stat, int value) {
-		boolean savePlayerStatistics = INSTANCE.config.getOptionValue(BingoOptions.SAVE_PLAYER_STATISTICS);
+		boolean savePlayerStatistics = INSTANCE.config.get(BingoOptions.SAVE_PLAYER_STATISTICS);
 		if (savePlayerStatistics) {
 			BingoStatData statsData = new BingoStatData(player.server());
 			statsData.setPlayerStat(player.uniqueId(), stat, value);
@@ -167,7 +167,7 @@ public class BingoReloaded implements Namespaced {
 	}
 
 	public static int getPlayerStat(PlayerHandle player, BingoStatType stat) {
-		boolean savePlayerStatistics = INSTANCE.config.getOptionValue(BingoOptions.SAVE_PLAYER_STATISTICS);
+		boolean savePlayerStatistics = INSTANCE.config.get(BingoOptions.SAVE_PLAYER_STATISTICS);
 		if (savePlayerStatistics) {
 			BingoStatData statsData = new BingoStatData(player.server());
 			return statsData.getPlayerStat(player.uniqueId(), stat);
@@ -267,7 +267,7 @@ public class BingoReloaded implements Namespaced {
 	public void reloadLanguage() {
 		ConsoleMessenger.warn("Reloading languages, however due to how plugins are loaded this may not affect all text");
 		ConsoleMessenger.warn("To fully reload the languages restart the server.");
-		String selectedLanguage = config.getOptionValue(BingoOptions.LANGUAGE);
+		String selectedLanguage = config.get(BingoOptions.LANGUAGE);
 		String langString = selectedLanguage.replace(".yml", "");
 
 		setLanguage(langString);

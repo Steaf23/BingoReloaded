@@ -235,7 +235,7 @@ public class TaskProgressTracker
             }
 
             participant.sessionPlayer().ifPresent(player -> {
-                if (game.getConfig().getOptionValue(BingoOptions.REMOVE_TASK_ITEMS)) {
+                if (game.getConfig().get(BingoOptions.REMOVE_TASK_ITEMS)) {
                     item.setAmount(item.amount() - data.getRequiredAmount());
                 }
             });
