@@ -2,6 +2,7 @@ package io.github.steaf23.bingoreloadedcompanion.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.steaf23.bingoreloaded.protocol.data.ClientSettings;
+import io.github.steaf23.bingoreloaded.protocol.data.DataVersion;
 import io.github.steaf23.bingoreloadedcompanion.BingoReloadedCompanion;
 import io.github.steaf23.bingoreloadedcompanion.client.creator.CreatorSuite;
 import io.github.steaf23.bingoreloadedcompanion.client.hud.BingoCardHudElement;
@@ -15,6 +16,7 @@ import io.github.steaf23.bingoreloadedcompanion.network.ClientGetCreatorListPayl
 import io.github.steaf23.bingoreloadedcompanion.network.ClientHelloPayload;
 import io.github.steaf23.bingoreloadedcompanion.network.ClientUpsertCreatorCardPayload;
 import io.github.steaf23.bingoreloadedcompanion.network.ClientUpsertCreatorListPayload;
+import io.github.steaf23.bingoreloadedcompanion.network.ServerAckPayload;
 import io.github.steaf23.bingoreloadedcompanion.network.ServerCreatorListPayload;
 import io.github.steaf23.bingoreloadedcompanion.network.ServerHotswapPayload;
 import io.github.steaf23.bingoreloadedcompanion.network.ServerOpenCreatorPayload;
@@ -49,6 +51,8 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 
 	private final CreatorSuite suite = new CreatorSuite();
 
+	boolean sendHello = false;
+
 	@Override
 	public void onInitializeClient() {
 		PayloadTypeRegistry.serverboundPlay().register(ClientHelloPayload.ID, ClientHelloPayload.CODEC);
@@ -56,6 +60,7 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		PayloadTypeRegistry.serverboundPlay().register(ClientUpsertCreatorListPayload.ID, ClientUpsertCreatorListPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ClientUpsertCreatorCardPayload.ID, ClientUpsertCreatorCardPayload.CODEC);
 
+		PayloadTypeRegistry.clientboundPlay().register(ServerAckPayload.ID, ServerAckPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ServerUpdateCardPayload.ID, ServerUpdateCardPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ServerHotswapPayload.ID, ServerHotswapPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ServerOpenCreatorPayload.ID, ServerOpenCreatorPayload.CODEC);
@@ -83,35 +88,46 @@ public class BingoReloadedCompanionClient implements ClientModInitializer {
 		});
 
 		ClientPlayConnectionEvents.JOIN.register(((handler, sender, client) -> {
-			if (client.player == null) {
+			sendHello = true;
+		}));
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (!sendHello || client.player == null) {
 				return;
 			}
 
+			sendHello = false;
+
 			ClientSettings settings = new ClientSettings(
-					HUD_CONFIG.getBooleanOption(BingoReloadedCompanionClient.CREATOR_USE_CLIENT_CREATOR)
+					HUD_CONFIG.getBooleanOption(CREATOR_USE_CLIENT_CREATOR),
+					DataVersion.MY_VERSION
 			);
 
 			BingoReloadedCompanionClient.sendPayloadToServer(new ClientHelloPayload(settings));
-		}));
+		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register(((handler, client) -> {
 			cardElement.setCard(null);
 		}));
 
+		ClientPlayNetworking.registerGlobalReceiver(ServerAckPayload.ID,
+				(payload, _) -> {
+					BingoReloadedCompanion.setServerVersion(payload.settings().dataVersion());
+				});
 		ClientPlayNetworking.registerGlobalReceiver(ServerUpdateCardPayload.ID,
-				(payload, context) -> {
+				(payload, _) -> {
 					cardElement.setCard(payload.card().orElse(null));
 				});
 		ClientPlayNetworking.registerGlobalReceiver(ServerHotswapPayload.ID,
-				(payload, context) -> {
+				(payload, _) -> {
 					cardElement.setHotswapHolders(payload.holders());
 				});
 		ClientPlayNetworking.registerGlobalReceiver(ServerOpenCreatorPayload.ID,
-				(payload, context) -> {
+				(payload, _) -> {
 					suite.openListEditor(payload.creatorContext());
 				});
 		ClientPlayNetworking.registerGlobalReceiver(ServerCreatorListPayload.ID,
-				(payload, context) -> {
+				(payload, _) -> {
 					suite.listReceived(payload.list());
 				});
 

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import io.github.steaf23.bingoreloaded.protocol.data.BingoCard;
 import io.github.steaf23.bingoreloaded.protocol.data.BingoGamemode;
 import io.github.steaf23.bingoreloaded.protocol.data.ClientSettings;
+import io.github.steaf23.bingoreloaded.protocol.data.DataVersion;
 import io.github.steaf23.bingoreloaded.protocol.data.task.Task;
 import io.github.steaf23.bingoreloaded.protocol.data.task.TaskDefinition;
 import io.github.steaf23.bingoreloaded.protocol.data.task.TaskId;
@@ -463,8 +464,8 @@ public class BingoConfigScreen extends Screen {
 		minecraft.setScreenAndShow(modMenuScreen);
 
 		BingoReloadedCompanionClient.sendPayloadToServer(new ClientHelloPayload(new ClientSettings(
-				configManager.getBooleanOption(BingoReloadedCompanionClient.CREATOR_USE_CLIENT_CREATOR))
-		));
+				configManager.getBooleanOption(BingoReloadedCompanionClient.CREATOR_USE_CLIENT_CREATOR),
+				DataVersion.MY_VERSION)));
 	}
 
 	private void playButtonSound() {

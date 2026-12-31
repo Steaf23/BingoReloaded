@@ -16,6 +16,8 @@ import io.github.steaf23.bingoreloaded.protocol.data.BingoGamemode;
 import io.github.steaf23.bingoreloaded.protocol.data.ClientSettings;
 import io.github.steaf23.bingoreloaded.protocol.data.CreatorContext;
 import io.github.steaf23.bingoreloaded.protocol.data.CreatorTaskSupplier;
+import io.github.steaf23.bingoreloaded.protocol.data.DataVersion;
+import io.github.steaf23.bingoreloaded.protocol.data.ServerSettings;
 import io.github.steaf23.bingoreloaded.protocol.data.TaskSlot;
 import io.github.steaf23.bingoreloaded.protocol.data.card.CustomList;
 import io.github.steaf23.bingoreloaded.protocol.payload.BingoReloadedPayloads;
@@ -61,16 +63,19 @@ public class PaperClientManager implements BingoClientManager {
 		messenger.registerIncomingPluginChannel(plugin, BingoReloadedPayloads.CLIENT_HELLO.key().asString(), (channel, player, buf) -> {
 			if (!channel.equals(BingoReloadedPayloads.CLIENT_HELLO.key().asString())) return;
 
-			ClientSettings clientSettings = decodePayload(BingoReloadedPayloads.CLIENT_HELLO, buf);
-
+			ClientSettings clientSettings = decodePayload(player, BingoReloadedPayloads.CLIENT_HELLO, buf);
 			if (connectedPlayers.containsKey(player.getUniqueId())) {
 				// Just update settings
 				connectedPlayers.put(player.getUniqueId(), clientSettings);
+				// send ACK back to the client with version info
+				sendMessage(player, BingoReloadedPayloads.SERVER_ACK, new ServerSettings(DataVersion.MY_VERSION));
 				return;
 			}
 
 			connectedPlayers.put(player.getUniqueId(), clientSettings);
-			ConsoleMessenger.log("Player " + player.getName() + " connected using the companion mod");
+			ConsoleMessenger.log("Player " + player.getName() + " connected using the companion mod, data version: " + clientSettings.dataVersion());
+			// send ACK back to the client with version info
+			sendMessage(player, BingoReloadedPayloads.SERVER_ACK, new ServerSettings(DataVersion.MY_VERSION));
 
 			PlayerHandle handle = new PlayerHandlePaper(bingo.getGameManager().getServer(), player);
 			Optional<BingoParticipant> participant = bingo.getGameManager()
@@ -88,7 +93,7 @@ public class PaperClientManager implements BingoClientManager {
 		messenger.registerIncomingPluginChannel(plugin, BingoReloadedPayloads.CLIENT_GET_CREATOR_LIST.key().asString(), (channel, player, buf) -> {
 			if (!channel.equals(BingoReloadedPayloads.CLIENT_GET_CREATOR_LIST.key().asString())) return;
 
-			String list = decodePayload(BingoReloadedPayloads.CLIENT_GET_CREATOR_LIST, buf);
+			String list = decodePayload(player, BingoReloadedPayloads.CLIENT_GET_CREATOR_LIST, buf);
 			if (list.isBlank()) {
 				return;
 			}
@@ -106,7 +111,7 @@ public class PaperClientManager implements BingoClientManager {
 		messenger.registerIncomingPluginChannel(plugin, BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_LIST.key().asString(), (channel, player, buf) -> {
 			if (!channel.equals(BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_LIST.key().asString())) return;
 
-			CustomList list = decodePayload(BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_LIST, buf);
+			CustomList list = decodePayload(player, BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_LIST, buf);
 
 			PlatformServer server = bingo.getGameManager().getServer();
 			PlayerHandle playerHandle = new PlayerHandlePaper(bingo.getGameManager().getServer(), player);
@@ -122,6 +127,7 @@ public class PaperClientManager implements BingoClientManager {
 			editingLists.remove(list.name());
 		});
 
+		messenger.registerOutgoingPluginChannel(plugin, BingoReloadedPayloads.SERVER_ACK.key().asString());
 		messenger.registerOutgoingPluginChannel(plugin, BingoReloadedPayloads.UPDATE_CARD.key().asString());
 		messenger.registerOutgoingPluginChannel(plugin, BingoReloadedPayloads.UPDATE_HOTSWAP_CARD.key().toString());
 		messenger.registerOutgoingPluginChannel(plugin, BingoReloadedPayloads.OPEN_CREATOR.key().toString());
@@ -197,16 +203,25 @@ public class PaperClientManager implements BingoClientManager {
 		DataOutputStream outputStream = new DataOutputStream(stream);
 
 		try {
-			definition.codec().encode(outputStream, data);
+			if (!connectedPlayers.containsKey(player.getUniqueId())) {
+				return;
+			}
+			int clientVersion = connectedPlayers.get(player.getUniqueId()).dataVersion();
+			definition.codec(clientVersion).encode(outputStream, data);
 			byte[] bytes = stream.toByteArray();
 			player.sendPluginMessage(plugin, definition.key().asString(), bytes);
-		} catch (IOException ignored) {
+		} catch (IOException e) {
+			ConsoleMessenger.bug("Cannot encode payload of type " + definition.key().asString() + ": " + e.getMessage(), this);
 		}
 	}
 
-	public <T> T decodePayload(PayloadDefinition<T> definition, byte[] buf) {
+	public <T> T decodePayload(Player player, PayloadDefinition<T> definition, byte[] buf) {
 		try {
-			return definition.codec().decode(new DataInputStream(new ByteArrayInputStream(buf)));
+			int clientVersion = 0;
+			if (connectedPlayers.containsKey(player.getUniqueId())) {
+				clientVersion = connectedPlayers.get(player.getUniqueId()).dataVersion();
+			}
+			return definition.codec(clientVersion).decode(new DataInputStream(new ByteArrayInputStream(buf)));
 		} catch (IOException e) {
 			ConsoleMessenger.bug("Cannot decode payload of type " + definition.key().asString() + " , received buffer size: " + buf.length, this);
 			throw new RuntimeException(e);

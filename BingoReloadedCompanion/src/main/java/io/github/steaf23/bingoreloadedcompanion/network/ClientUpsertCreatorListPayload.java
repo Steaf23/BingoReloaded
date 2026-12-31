@@ -14,10 +14,9 @@ public record ClientUpsertCreatorListPayload(CustomList list) implements CustomP
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_LIST.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ClientUpsertCreatorListPayload> CODEC = StreamCodec.composite(
-			StreamCodecs.fromByteCodec(BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_LIST.codec()), ClientUpsertCreatorListPayload::list,
+	public static final StreamCodec<RegistryFriendlyByteBuf, ClientUpsertCreatorListPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_LIST, ClientUpsertCreatorListPayload::list,
 			ClientUpsertCreatorListPayload::new);
-
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {

@@ -4,6 +4,7 @@ import io.github.steaf23.bingoreloaded.protocol.codec.ByteCodec;
 import io.github.steaf23.bingoreloaded.protocol.data.BingoCard;
 import io.github.steaf23.bingoreloaded.protocol.data.ClientSettings;
 import io.github.steaf23.bingoreloaded.protocol.data.CreatorContext;
+import io.github.steaf23.bingoreloaded.protocol.data.ServerSettings;
 import io.github.steaf23.bingoreloaded.protocol.data.TaskSlot;
 import io.github.steaf23.bingoreloaded.protocol.data.card.CustomCard;
 import io.github.steaf23.bingoreloaded.protocol.data.card.CustomList;
@@ -15,9 +16,14 @@ public class BingoReloadedPayloads {
 
 	// General
 	public static final PayloadDefinition<ClientSettings> CLIENT_HELLO = new PayloadDefinition<>("client_hello", ClientSettings.CODEC);
+	public static final PayloadDefinition<ServerSettings> SERVER_ACK = new PayloadDefinition<>("server_ack", ServerSettings.CODEC);
 
 	// Game loop
-	public static final PayloadDefinition<Optional<BingoCard>> UPDATE_CARD = new PayloadDefinition<>("server_update_card", BingoCard.CODEC.optional());
+	public static final PayloadDefinition<Optional<BingoCard>> UPDATE_CARD = PayloadDefinition.<Optional<BingoCard>>builder("server_update_card")
+			.codec(0, BingoCard.CODEC_V0.optional())
+			.codec(1, BingoCard.CODEC.optional())
+			.build();
+
 	public static final PayloadDefinition<List<TaskSlot>> UPDATE_HOTSWAP_CARD = new PayloadDefinition<>("server_update_hotswap_card", TaskSlot.CODEC.list());
 
 	// Creator

@@ -14,8 +14,8 @@ public record ServerOpenCreatorPayload(CreatorContext creatorContext) implements
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.OPEN_CREATOR.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ServerOpenCreatorPayload> CODEC = StreamCodec.composite(
-			StreamCodecs.fromByteCodec(BingoReloadedPayloads.OPEN_CREATOR.codec()), ServerOpenCreatorPayload::creatorContext,
+	public static final StreamCodec<RegistryFriendlyByteBuf, ServerOpenCreatorPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.OPEN_CREATOR, ServerOpenCreatorPayload::creatorContext,
 			ServerOpenCreatorPayload::new);
 
 	@Override

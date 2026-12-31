@@ -16,9 +16,10 @@ public record ServerUpdateCardPayload(Optional<BingoCard> card) implements Custo
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.UPDATE_CARD.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ServerUpdateCardPayload> CODEC = StreamCodecs.usingByteCodec(
-			(buf, in) -> BingoReloadedPayloads.UPDATE_CARD.codec().encode(buf, in.card),
-			(buf) -> new ServerUpdateCardPayload(BingoReloadedPayloads.UPDATE_CARD.codec().decode(buf)));
+	public static final StreamCodec<RegistryFriendlyByteBuf, ServerUpdateCardPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.UPDATE_CARD,
+			ServerUpdateCardPayload::card,
+			ServerUpdateCardPayload::new);
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {

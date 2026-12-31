@@ -14,8 +14,8 @@ public record ClientHelloPayload(ClientSettings settings) implements CustomPacke
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.CLIENT_HELLO.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ClientHelloPayload> CODEC = StreamCodec.composite(
-			StreamCodecs.fromByteCodec(BingoReloadedPayloads.CLIENT_HELLO.codec()), ClientHelloPayload::settings,
+	public static final StreamCodec<RegistryFriendlyByteBuf, ClientHelloPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.CLIENT_HELLO, ClientHelloPayload::settings,
 			ClientHelloPayload::new);
 
 

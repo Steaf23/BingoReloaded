@@ -16,11 +16,10 @@ public record ServerHotswapPayload(ImmutableList<TaskSlot> holders) implements C
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.UPDATE_HOTSWAP_CARD.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ServerHotswapPayload> CODEC = StreamCodecs.usingByteCodec(
-			(buf, payload) -> {
-				BingoReloadedPayloads.UPDATE_HOTSWAP_CARD.codec().encode(buf, payload.holders);
-			}, // Packet will not be sent, only received.
-			buf -> new ServerHotswapPayload(ImmutableList.copyOf(BingoReloadedPayloads.UPDATE_HOTSWAP_CARD.codec().decode(buf)))
+	public static final StreamCodec<RegistryFriendlyByteBuf, ServerHotswapPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.UPDATE_HOTSWAP_CARD,
+			ServerHotswapPayload::holders,
+			holders -> new ServerHotswapPayload(ImmutableList.copyOf(holders))
 	);
 
 	@Override

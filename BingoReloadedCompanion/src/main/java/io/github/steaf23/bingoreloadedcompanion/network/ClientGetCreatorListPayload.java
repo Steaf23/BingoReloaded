@@ -13,8 +13,8 @@ public record ClientGetCreatorListPayload(String listName) implements CustomPack
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.CLIENT_GET_CREATOR_LIST.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ClientGetCreatorListPayload> CODEC = StreamCodec.composite(
-			StreamCodecs.fromByteCodec(BingoReloadedPayloads.CLIENT_GET_CREATOR_LIST.codec()), ClientGetCreatorListPayload::listName,
+	public static final StreamCodec<RegistryFriendlyByteBuf, ClientGetCreatorListPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.CLIENT_GET_CREATOR_LIST, ClientGetCreatorListPayload::listName,
 			ClientGetCreatorListPayload::new);
 
 	@Override

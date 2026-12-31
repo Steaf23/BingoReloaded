@@ -14,8 +14,8 @@ public record ServerCreatorListPayload(CustomList list) implements CustomPacketP
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.CREATOR_LIST.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ServerCreatorListPayload> CODEC = StreamCodec.composite(
-			StreamCodecs.fromByteCodec(BingoReloadedPayloads.CREATOR_LIST.codec()), ServerCreatorListPayload::list,
+	public static final StreamCodec<RegistryFriendlyByteBuf, ServerCreatorListPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.CREATOR_LIST, ServerCreatorListPayload::list,
 			ServerCreatorListPayload::new);
 
 

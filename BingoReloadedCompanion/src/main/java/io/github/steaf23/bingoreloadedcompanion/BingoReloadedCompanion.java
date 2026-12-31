@@ -10,10 +10,19 @@ import java.util.Optional;
 public class BingoReloadedCompanion implements ModInitializer {
 
 	public static final String ADDON_ID = "bingoreloaded";
+	private static int SERVER_VERSION = 0;
 
-    @Override
+	@Override
     public void onInitialize() {
     }
+
+	public static int serverVersion() {
+		return SERVER_VERSION;
+	}
+
+	public static void setServerVersion(int version) {
+		SERVER_VERSION = version;
+	}
 
 	public static String modVersion() {
 		Optional<ModContainer> mod = FabricLoader.getInstance().getModContainer("bingoreloadedcompanion");

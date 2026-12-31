@@ -14,8 +14,8 @@ public record ClientUpsertCreatorCardPayload(CustomCard card) implements CustomP
 			Identifier.fromNamespaceAndPath(BingoReloadedCompanion.ADDON_ID, BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_CARD.key().value())
 	);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ClientUpsertCreatorCardPayload> CODEC = StreamCodec.composite(
-			StreamCodecs.fromByteCodec(BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_CARD.codec()), ClientUpsertCreatorCardPayload::card,
+	public static final StreamCodec<RegistryFriendlyByteBuf, ClientUpsertCreatorCardPayload> CODEC = StreamCodecs.create(
+			BingoReloadedPayloads.CLIENT_UPSERT_CREATOR_CARD, ClientUpsertCreatorCardPayload::card,
 			ClientUpsertCreatorCardPayload::new);
 
 
