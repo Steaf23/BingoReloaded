@@ -51,6 +51,10 @@ public abstract class BingoGamemode implements ComponentLike {
 		return true;
 	}
 
+	public boolean hasFeature(GamemodeFeature feature) {
+		return featureSet.contains(feature);
+	}
+
 	public EnumSet<GamemodeFeature> featureSet() {
 		return featureSet;
 	}

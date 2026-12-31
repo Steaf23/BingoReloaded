@@ -8,7 +8,7 @@ import io.github.steaf23.bingoreloaded.lib.event.EventResult;
 import io.github.steaf23.bingoreloaded.settings.BingoSettings;
 import org.jetbrains.annotations.Nullable;
 
-public interface GamePhase extends SessionMember
+public sealed interface GamePhase extends SessionMember permits BingoGame, PregameLobby, PostGamePhase
 {
     /**
      * To be called when this phase needs to (forcefully) end.

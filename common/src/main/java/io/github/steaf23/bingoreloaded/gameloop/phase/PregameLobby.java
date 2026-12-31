@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public class PregameLobby implements GamePhase
+public final class PregameLobby implements GamePhase
 {
     private final BingoSession session;
     private final Map<UUID, VoteTicket> votes;
@@ -324,5 +324,9 @@ public class PregameLobby implements GamePhase
             result.add(votes.get(playerId));
         }
         return result;
+    }
+
+    public boolean isStarting() {
+        return playerCountTimer.isRunning();
     }
 }

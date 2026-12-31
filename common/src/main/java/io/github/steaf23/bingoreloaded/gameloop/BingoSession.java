@@ -536,4 +536,12 @@ public class BingoSession implements ForwardingAudience
             }
         });
     }
+
+    public String gameStatusString() {
+        return switch (phase) {
+            case BingoGame _ -> "In progress";
+            case PregameLobby lobby -> lobby.isStarting() ? "Starting" : "Waiting for players";
+            case PostGamePhase _ -> "Game finished";
+        };
+    }
 }

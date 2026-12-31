@@ -75,7 +75,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
-public class BingoGame implements GamePhase
+public final class BingoGame implements GamePhase
 {
     public final TaskFormatting taskFormatting;
 

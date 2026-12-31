@@ -15,7 +15,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.jetbrains.annotations.Nullable;
 
-public class PostGamePhase implements GamePhase
+public final class PostGamePhase implements GamePhase
 {
     private final CountdownTimer timer;
     private final BingoSession session;
