@@ -85,7 +85,7 @@ public class BingoConfigScreen extends Screen {
 					new TaskDefinition(TaskId.DUMMY, "", Key.key("paper"),"", 64),
 					Task.TaskCompletion.INCOMPLETE, 1, 0));
 		}
-		BingoCard testCard5x = new BingoCard(BingoGamemode.REGULAR, 5, testTasks);
+		BingoCard testCard5x = new BingoCard(BingoGamemode.REGULAR, 5, testTasks, false);
 		previewCard.setCard(testCard5x);
 	}
 

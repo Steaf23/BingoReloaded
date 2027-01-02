@@ -4,6 +4,7 @@ import io.github.steaf23.bingoreloaded.cards.TaskCard;
 import io.github.steaf23.bingoreloaded.lib.api.player.PlayerHandle;
 import io.github.steaf23.bingoreloaded.protocol.data.CreatorTaskSupplier;
 import io.github.steaf23.bingoreloaded.protocol.data.card.CustomList;
+import io.github.steaf23.bingoreloaded.tasks.GameTask;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,6 +17,8 @@ public interface BingoClientManager {
 	boolean playerUsesClientCreator(PlayerHandle player);
 
 	void updateCard(PlayerHandle player, @Nullable TaskCard card);
+
+	void setDeathmatchTask(PlayerHandle player, @Nullable TaskCard card, @Nullable GameTask task);
 
 	void updateHotswapContext(PlayerHandle player, @NotNull List<io.github.steaf23.bingoreloaded.protocol.data.TaskSlot> holders);
 
@@ -39,6 +42,11 @@ public interface BingoClientManager {
 
 		@Override
 		public void updateCard(PlayerHandle player, @Nullable TaskCard card) {
+
+		}
+
+		@Override
+		public void setDeathmatchTask(PlayerHandle player, @Nullable TaskCard card, @Nullable GameTask task) {
 
 		}
 

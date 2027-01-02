@@ -436,7 +436,12 @@ public final class BingoGame implements GamePhase
 
             getTeamManager().getParticipants().stream()
                     .filter(BingoParticipant::inSession)
-                    .forEach(p -> p.showDeathMatchTask(itemTask));
+                    .forEach(p -> {
+                        p.showDeathMatchTask(itemTask);
+                        p.sessionPlayer().ifPresent(player ->
+                                session.getGameManager().getRuntime().getClientManager().setDeathmatchTask(player, p.getCard().orElse(null), deathMatchTask)
+                        );
+                    });
 
             playSound(BingoSound.DEATHMATCH_REVEAL.sound());
 

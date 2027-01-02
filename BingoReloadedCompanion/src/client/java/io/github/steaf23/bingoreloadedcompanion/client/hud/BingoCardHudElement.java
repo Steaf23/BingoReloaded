@@ -2,6 +2,7 @@ package io.github.steaf23.bingoreloadedcompanion.client.hud;
 
 import com.google.common.collect.ImmutableList;
 import io.github.steaf23.bingoreloaded.protocol.data.BingoCard;
+import io.github.steaf23.bingoreloaded.protocol.data.TaskSlot;
 import io.github.steaf23.bingoreloaded.protocol.data.task.Task;
 import io.github.steaf23.bingoreloadedcompanion.client.ExtraMath;
 import io.github.steaf23.bingoreloadedcompanion.client.TextColorGradient;
@@ -142,6 +143,14 @@ public class BingoCardHudElement implements HudElement {
 		int startOffsetX = tasksRect.x();
 		int startOffsetY = tasksRect.y();
 
+		if (card.deathmatch()) {
+			int xStart = startOffsetX + spacing * 2 + 2 * ITEM_SIZE;
+			renderTask(context, card.tasks().getFirst(), xStart, startOffsetY, null, tickDelta, placement.transparency());
+
+			matrices.popMatrix();
+			return;
+		}
+
 		int taskIdx = 0;
 		for (int y = 0; y < card.size(); y++) {
 			for (int x = 0; x < card.size(); x++) {
@@ -154,7 +163,7 @@ public class BingoCardHudElement implements HudElement {
 				}
 
 				Task task = card.tasks().get(taskIdx);
-				io.github.steaf23.bingoreloaded.protocol.data.TaskSlot holder = null;
+				TaskSlot holder = null;
 				if (taskSlots != null && taskIdx < taskSlots.size()) {
 					holder = taskSlots.get(taskIdx);
 				}
@@ -191,7 +200,7 @@ public class BingoCardHudElement implements HudElement {
 		matrices.popMatrix();
 	}
 
-	protected void renderTask(GuiGraphicsExtractor drawContext, @NotNull Task task, int x, int y, @Nullable io.github.steaf23.bingoreloaded.protocol.data.TaskSlot hotswapContext, float delta, double transparency) {
+	protected void renderTask(GuiGraphicsExtractor drawContext, @NotNull Task task, int x, int y, @Nullable TaskSlot hotswapContext, float delta, double transparency) {
 
 		boolean hotswapRecovering = hotswapContext != null && hotswapContext.recovering();
 		boolean hotswapExpires = hotswapContext != null && hotswapContext.expires();

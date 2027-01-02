@@ -162,7 +162,23 @@ public class PaperClientManager implements BingoClientManager {
 					card.size.size,
 					card.getTasks().stream()
 							.map(GameTask::asProtocolTask)
-							.toList())));
+							.toList(), false)));
+		}
+	}
+
+	@Override
+	public void setDeathmatchTask(PlayerHandle player, @Nullable TaskCard card, @Nullable GameTask task) {
+		if (!playerHasClient(player)) {
+			return;
+		}
+
+		if (card == null || task == null) {
+			sendMessage(((PlayerHandlePaper)player).handle(), BingoReloadedPayloads.UPDATE_CARD, Optional.empty());
+		} else {
+			sendMessage(((PlayerHandlePaper)player).handle(), BingoReloadedPayloads.UPDATE_CARD, Optional.of(new BingoCard(
+					BingoGamemode.fromIdentifier(Key.key("bingoreloaded", "gamemode/" + card.getMode().configName()), false),
+					card.size.size,
+					List.of(task.asProtocolTask()), true)));
 		}
 	}
 
